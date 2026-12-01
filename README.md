@@ -1,11 +1,11 @@
-# Detección de bordes por lotes con Jobs indexados en Kubernetes — Equipo 8 (DIV2K)
+# Detección de bordes por lotes con Jobs indexados en Kubernetes — DIV2K
 
 Proyecto de Cómputo de Alto Rendimiento. Un Job indexado de Kubernetes reparte las **100 fotos 2K del
 dataset DIV2K (validación)** entre 16 tareas. Cada pod aplica escala de grises → desenfoque gaussiano →
 Sobel → umbral. Después se mide el speedup al aumentar el paralelismo y se comparan tres estrategias de
 reparto: bloques, cíclica y por tamaño (LPT).
 
-**Integrantes:** Jona · Karina Sindaly Pérez Lumbreras
+**Autora:** Karina Sindaly Pérez Lumbreras (trabajo individual)
 
 DIV2K es el caso extremo del proyecto: son pocas fotos y muy grandes. Con 100 fotos y 16 tareas, a cada
 índice le tocan 6 o 7 fotos, así que una sola foto pesada desbalancea mucho la carga.
