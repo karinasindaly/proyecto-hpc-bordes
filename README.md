@@ -5,7 +5,7 @@ dataset DIV2K (validación)** entre 16 tareas. Cada pod aplica escala de grises 
 Sobel → umbral. Después se mide el speedup al aumentar el paralelismo y se comparan tres estrategias de
 reparto: bloques, cíclica y por tamaño (LPT).
 
-**Autora:** Karina Sindaly Pérez Lumbreras (trabajo individual)
+**Autora:** Karina Sindaly Pérez Lumbreras
 
 DIV2K es el caso extremo del proyecto: son pocas fotos y muy grandes. Con 100 fotos y 16 tareas, a cada
 índice le tocan 6 o 7 fotos, así que una sola foto pesada desbalancea mucho la carga.

@@ -1,6 +1,6 @@
 # Reporte técnico — Detección de bordes por lotes con Jobs indexados en Kubernetes
 
-**Dataset DIV2K (validación)** · Karina Sindaly Pérez Lumbreras (trabajo individual)
+**Dataset DIV2K (validación)** · Karina Sindaly Pérez Lumbreras
 Cómputo de Alto Rendimiento — Dr. José Javier Moya Moya — Universidad Politécnica de Querétaro
 
 > Plantilla: reemplacen todo lo que está entre [corchetes] con sus datos. Máximo 6 páginas.
