@@ -1,0 +1,96 @@
+===== kubectl get pods (observa 2 pods para el índice 3) =====
+NAME                    READY   STATUS      RESTARTS   AGE   IP            NODE                 NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+prueba-fallo-0-875vp    0/1     Completed   0          47s   10.244.1.6    hpc-bordes-worker2   <none>           <none>            0
+prueba-fallo-1-nttw9    0/1     Completed   0          47s   10.244.2.4    hpc-bordes-worker    <none>           <none>            1
+prueba-fallo-10-v5hw8   0/1     Completed   0          29s   10.244.1.9    hpc-bordes-worker2   <none>           <none>            10
+prueba-fallo-11-2hw7q   0/1     Completed   0          21s   10.244.2.8    hpc-bordes-worker    <none>           <none>            11
+prueba-fallo-12-nwgbt   0/1     Completed   0          21s   10.244.2.9    hpc-bordes-worker    <none>           <none>            12
+prueba-fallo-13-kcrxm   0/1     Completed   0          20s   10.244.3.8    hpc-bordes-worker3   <none>           <none>            13
+prueba-fallo-14-xwkhw   0/1     Completed   0          20s   10.244.1.10   hpc-bordes-worker2   <none>           <none>            14
+prueba-fallo-15-qc2dn   0/1     Completed   0          11s   10.244.1.11   hpc-bordes-worker2   <none>           <none>            15
+prueba-fallo-2-5b9h6    0/1     Completed   0          47s   10.244.3.4    hpc-bordes-worker3   <none>           <none>            2
+prueba-fallo-3-kvcxm    0/1     Completed   0          36s   10.244.1.8    hpc-bordes-worker2   <none>           <none>            3
+prueba-fallo-3-vwfr4    0/1     Error       0          47s   10.244.2.5    hpc-bordes-worker    <none>           <none>            3
+prueba-fallo-4-psppc    0/1     Completed   0          38s   10.244.1.7    hpc-bordes-worker2   <none>           <none>            4
+prueba-fallo-5-dbsmw    0/1     Completed   0          38s   10.244.2.6    hpc-bordes-worker    <none>           <none>            5
+prueba-fallo-6-qtlvl    0/1     Completed   0          38s   10.244.3.5    hpc-bordes-worker3   <none>           <none>            6
+prueba-fallo-7-gpspg    0/1     Completed   0          30s   10.244.3.6    hpc-bordes-worker3   <none>           <none>            7
+prueba-fallo-8-8lnw5    0/1     Completed   0          30s   10.244.2.7    hpc-bordes-worker    <none>           <none>            8
+prueba-fallo-9-4ns48    0/1     Completed   0          30s   10.244.3.7    hpc-bordes-worker3   <none>           <none>            9
+
+===== kubectl describe job prueba-fallo =====
+Name:               prueba-fallo
+Namespace:          default
+Selector:           batch.kubernetes.io/controller-uid=3e73a40e-fbfa-4279-882b-91dfc8c8395f
+Labels:             app=bordes
+                    estrategia=lpt
+Annotations:        <none>
+Parallelism:        4
+Completions:        16
+Completion Mode:    Indexed
+Suspend:            false
+Backoff Limit:      2147483647
+Start Time:         Tue, 01 Dec 2026 12:13:05 -0600
+Completed At:       Tue, 01 Dec 2026 12:13:50 -0600
+Duration:           45s
+Pods Statuses:      0 Active (0 Ready) / 16 Succeeded / 1 Failed
+Completed Indexes:  0-15
+Pod Template:
+  Labels:  app=bordes
+           batch.kubernetes.io/controller-uid=3e73a40e-fbfa-4279-882b-91dfc8c8395f
+           batch.kubernetes.io/job-name=prueba-fallo
+           controller-uid=3e73a40e-fbfa-4279-882b-91dfc8c8395f
+           job-name=prueba-fallo
+           job-run=prueba-fallo
+  Containers:
+   worker:
+    Image:      bordes:1.0
+    Port:       <none>
+    Host Port:  <none>
+    Limits:
+      cpu:     1
+      memory:  1Gi
+    Requests:
+      cpu:     500m
+      memory:  512Mi
+    Environment:
+      TOTAL_TASKS:  16
+      STRATEGY:     lpt
+      INPUT_DIR:    /data/entrada/DIV2K_valid_HR
+      OUTPUT_DIR:   /data/salida/prueba-fallo
+      MAX_PHOTOS:   0
+      SAVE_EDGES:   0
+      FAIL_INDEX:   3
+      NODE_NAME:     (v1:spec.nodeName)
+      POD_NAME:      (v1:metadata.name)
+    Mounts:
+      /data from datos (rw)
+  Volumes:
+   datos:
+    Type:                       HostPath (bare host directory volume)
+    Path:                       /data
+    HostPathType:               Directory
+  Topology Spread Constraints:  kubernetes.io/hostname:ScheduleAnyway when max skew 1 is exceeded for selector job-run=prueba-fallo
+  Node-Selectors:               <none>
+  Tolerations:                  <none>
+Events:
+  Type    Reason            Age                From            Message
+  ----    ------            ----               ----            -------
+  Normal  SuccessfulCreate  47s                job-controller  Created pod: prueba-fallo-0-875vp
+  Normal  SuccessfulCreate  47s                job-controller  Created pod: prueba-fallo-2-5b9h6
+  Normal  SuccessfulCreate  47s                job-controller  Created pod: prueba-fallo-1-nttw9
+  Normal  SuccessfulCreate  47s                job-controller  Created pod: prueba-fallo-3-vwfr4
+  Normal  SuccessfulCreate  38s                job-controller  Created pod: prueba-fallo-4-psppc
+  Normal  SuccessfulCreate  38s                job-controller  Created pod: prueba-fallo-6-qtlvl
+  Normal  SuccessfulCreate  38s                job-controller  Created pod: prueba-fallo-5-dbsmw
+  Normal  SuccessfulCreate  36s                job-controller  Created pod: prueba-fallo-3-kvcxm
+  Normal  SuccessfulCreate  30s                job-controller  Created pod: prueba-fallo-7-gpspg
+  Normal  SuccessfulCreate  11s (x8 over 30s)  job-controller  (combined from similar events): Created pod: prueba-fallo-15-qc2dn
+  Normal  Completed         2s                 job-controller  Job completed
+
+===== Logs de los pods del índice 3 =====
+--- pod/prueba-fallo-3-kvcxm
+[índice 3] Reintento después del fallo provocado: continúa normal.
+[índice 3] 6 fotos, cómputo 3.82 s, nodo hpc-bordes-worker2, errores 0
+--- pod/prueba-fallo-3-vwfr4
+[índice 3] Fallo provocado a propósito (primer intento). Saliendo con código 1.

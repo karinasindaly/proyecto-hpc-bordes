@@ -1,0 +1,9 @@
+NAME               READY   STATUS      RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fase2-p4-0-2xd8q   0/1     Completed   0          34s   10.244.1.2   hpc-bordes-worker2   <none>           <none>            0
+fase2-p4-1-68m65   0/1     Completed   0          34s   10.244.3.2   hpc-bordes-worker3   <none>           <none>            1
+fase2-p4-2-phjsk   0/1     Completed   0          34s   10.244.2.2   hpc-bordes-worker    <none>           <none>            2
+fase2-p4-3-7k8nj   0/1     Completed   0          34s   10.244.1.3   hpc-bordes-worker2   <none>           <none>            3
+fase2-p4-4-z6bxt   0/1     Completed   0          18s   10.244.1.4   hpc-bordes-worker2   <none>           <none>            4
+fase2-p4-5-hlq47   0/1     Completed   0          17s   10.244.3.3   hpc-bordes-worker3   <none>           <none>            5
+fase2-p4-6-9gvws   0/1     Completed   0          17s   10.244.1.5   hpc-bordes-worker2   <none>           <none>            6
+fase2-p4-7-m57m2   0/1     Completed   0          17s   10.244.2.3   hpc-bordes-worker    <none>           <none>            7

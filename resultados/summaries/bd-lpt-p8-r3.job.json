@@ -1,0 +1,180 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"Job\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"bordes\",\"estrategia\":\"lpt\"},\"name\":\"bd-lpt-p8-r3\",\"namespace\":\"default\"},\"spec\":{\"backoffLimitPerIndex\":2,\"completionMode\":\"Indexed\",\"completions\":16,\"maxFailedIndexes\":2,\"parallelism\":8,\"template\":{\"metadata\":{\"labels\":{\"app\":\"bordes\",\"job-run\":\"bd-lpt-p8-r3\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"TOTAL_TASKS\",\"value\":\"16\"},{\"name\":\"STRATEGY\",\"value\":\"lpt\"},{\"name\":\"INPUT_DIR\",\"value\":\"/data/entrada/DIV2K_valid_HR\"},{\"name\":\"OUTPUT_DIR\",\"value\":\"/data/salida/bd-lpt-p8-r3\"},{\"name\":\"MAX_PHOTOS\",\"value\":\"0\"},{\"name\":\"SAVE_EDGES\",\"value\":\"0\"},{\"name\":\"FAIL_INDEX\",\"value\":\"-1\"},{\"name\":\"NODE_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"spec.nodeName\"}}},{\"name\":\"POD_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.name\"}}}],\"image\":\"bordes:1.0\",\"imagePullPolicy\":\"Never\",\"name\":\"worker\",\"resources\":{\"limits\":{\"cpu\":\"1\",\"memory\":\"1Gi\"},\"requests\":{\"cpu\":\"500m\",\"memory\":\"512Mi\"}},\"volumeMounts\":[{\"mountPath\":\"/data\",\"name\":\"datos\"}]}],\"restartPolicy\":\"Never\",\"securityContext\":{\"runAsGroup\":0,\"runAsUser\":0},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"job-run\":\"bd-lpt-p8-r3\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}],\"volumes\":[{\"hostPath\":{\"path\":\"/data\",\"type\":\"Directory\"},\"name\":\"datos\"}]}}}}\n"
+        },
+        "creationTimestamp": "2026-12-01T18:53:29Z",
+        "generation": 1,
+        "labels": {
+            "app": "bordes",
+            "estrategia": "lpt"
+        },
+        "name": "bd-lpt-p8-r3",
+        "namespace": "default",
+        "resourceVersion": "14543",
+        "uid": "228d9695-9f89-40a6-8d71-58f93ec95491"
+    },
+    "spec": {
+        "backoffLimit": 2147483647,
+        "backoffLimitPerIndex": 2,
+        "completionMode": "Indexed",
+        "completions": 16,
+        "manualSelector": false,
+        "maxFailedIndexes": 2,
+        "parallelism": 8,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "228d9695-9f89-40a6-8d71-58f93ec95491"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "creationTimestamp": null,
+                "labels": {
+                    "app": "bordes",
+                    "batch.kubernetes.io/controller-uid": "228d9695-9f89-40a6-8d71-58f93ec95491",
+                    "batch.kubernetes.io/job-name": "bd-lpt-p8-r3",
+                    "controller-uid": "228d9695-9f89-40a6-8d71-58f93ec95491",
+                    "job-name": "bd-lpt-p8-r3",
+                    "job-run": "bd-lpt-p8-r3"
+                }
+            },
+            "spec": {
+                "containers": [
+                    {
+                        "env": [
+                            {
+                                "name": "TOTAL_TASKS",
+                                "value": "16"
+                            },
+                            {
+                                "name": "STRATEGY",
+                                "value": "lpt"
+                            },
+                            {
+                                "name": "INPUT_DIR",
+                                "value": "/data/entrada/DIV2K_valid_HR"
+                            },
+                            {
+                                "name": "OUTPUT_DIR",
+                                "value": "/data/salida/bd-lpt-p8-r3"
+                            },
+                            {
+                                "name": "MAX_PHOTOS",
+                                "value": "0"
+                            },
+                            {
+                                "name": "SAVE_EDGES",
+                                "value": "0"
+                            },
+                            {
+                                "name": "FAIL_INDEX",
+                                "value": "-1"
+                            },
+                            {
+                                "name": "NODE_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "spec.nodeName"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "POD_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.name"
+                                    }
+                                }
+                            }
+                        ],
+                        "image": "bordes:1.0",
+                        "imagePullPolicy": "Never",
+                        "name": "worker",
+                        "resources": {
+                            "limits": {
+                                "cpu": "1",
+                                "memory": "1Gi"
+                            },
+                            "requests": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/data",
+                                "name": "datos"
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "runAsGroup": 0,
+                    "runAsUser": 0
+                },
+                "terminationGracePeriodSeconds": 30,
+                "topologySpreadConstraints": [
+                    {
+                        "labelSelector": {
+                            "matchLabels": {
+                                "job-run": "bd-lpt-p8-r3"
+                            }
+                        },
+                        "maxSkew": 1,
+                        "topologyKey": "kubernetes.io/hostname",
+                        "whenUnsatisfiable": "ScheduleAnyway"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "hostPath": {
+                            "path": "/data",
+                            "type": "Directory"
+                        },
+                        "name": "datos"
+                    }
+                ]
+            }
+        }
+    },
+    "status": {
+        "completedIndexes": "0-15",
+        "completionTime": "2026-12-01T18:53:57Z",
+        "conditions": [
+            {
+                "lastProbeTime": "2026-12-01T18:53:57Z",
+                "lastTransitionTime": "2026-12-01T18:53:57Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "SuccessCriteriaMet"
+            },
+            {
+                "lastProbeTime": "2026-12-01T18:53:57Z",
+                "lastTransitionTime": "2026-12-01T18:53:57Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "Complete"
+            }
+        ],
+        "failedIndexes": "",
+        "ready": 0,
+        "startTime": "2026-12-01T18:53:29Z",
+        "succeeded": 16,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+    }
+}
