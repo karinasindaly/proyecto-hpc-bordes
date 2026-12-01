@@ -1,0 +1,75 @@
+# Plantilla del Job indexado. Las variables ${...} las sustituye scripts/lanzar-job.sh con envsubst.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB_NAME}
+  labels:
+    app: bordes
+    estrategia: ${STRATEGY}
+spec:
+  completionMode: Indexed          # cada pod recibe JOB_COMPLETION_INDEX = 0..completions-1
+  completions: ${COMPLETIONS}      # número total de tareas (16 en el barrido)
+  parallelism: ${PARALLELISM}      # máximo de pods corriendo a la vez (1, 2, 4, 8)
+  backoffLimitPerIndex: 2          # reintentos por índice: un índice que falla se repite solo él
+  maxFailedIndexes: 2              # si fallan más de 2 índices definitivamente, el Job se marca Failed
+  template:
+    metadata:
+      labels:
+        app: bordes
+        job-run: ${JOB_NAME}
+    spec:
+      restartPolicy: Never         # obligatorio con backoffLimitPerIndex: el reintento es un pod nuevo
+      securityContext:             # escribe con el mismo usuario de la laptop: los resultados no quedan como root
+        runAsUser: ${HOST_UID}
+        runAsGroup: ${HOST_GID}
+      # Reparte los pods de forma pareja entre los 3 workers (si se puede)
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              job-run: ${JOB_NAME}
+      containers:
+        - name: worker
+          image: bordes:1.0
+          imagePullPolicy: Never   # la imagen se carga con "kind load docker-image", no se descarga
+          env:
+            - name: TOTAL_TASKS
+              value: "${COMPLETIONS}"
+            - name: STRATEGY
+              value: "${STRATEGY}"
+            - name: INPUT_DIR
+              value: "/data/entrada/${CARPETA}"
+            - name: OUTPUT_DIR
+              value: "/data/salida/${JOB_NAME}"
+            - name: MAX_PHOTOS
+              value: "${MAX_PHOTOS}"
+            - name: SAVE_EDGES
+              value: "${SAVE_EDGES}"
+            - name: FAIL_INDEX
+              value: "${FAIL_INDEX}"
+            # Downward API: el pod sabe en qué nodo corre y cómo se llama
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:              # lo que el scheduler reserva para el pod
+              cpu: "${CPU_REQUEST}"
+              memory: "512Mi"
+            limits:                # techo: el pod no puede usar más de esto
+              cpu: "${CPU_LIMIT}"
+              memory: "1Gi"        # fotos 2K en float32 caben de sobra
+          volumeMounts:
+            - name: datos
+              mountPath: /data
+      volumes:
+        - name: datos
+          hostPath:                # carpeta /data del nodo = datos/ del repositorio (extraMounts de kind)
+            path: /data
+            type: Directory
