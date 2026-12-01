@@ -1,0 +1,9 @@
+# Las fotos NO se suben: se descargan con scripts/descargar-datos.sh
+datos/
+
+# Archivos generados
+k8s/.kind-config.generado.yaml
+__pycache__/
+*.pyc
+.venv/
+venv/
