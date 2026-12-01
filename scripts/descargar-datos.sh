@@ -36,7 +36,7 @@ fi
 if [[ ! -d "$DATOS_DIR/entrada/$CARPETA" ]]; then
   echo "Descomprimiendo en datos/entrada/ ..."
   case "$ARCHIVO" in
-    *.zip) unzip -q "$ARCHIVO" -d "$DATOS_DIR/entrada" ;;
+    *.zip) "$PY" -m zipfile -e "$ARCHIVO" "$DATOS_DIR/entrada" ;;
     *.tgz) tar -xzf "$ARCHIVO" -C "$DATOS_DIR/entrada" ;;
   esac
 fi

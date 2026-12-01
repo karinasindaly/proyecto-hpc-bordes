@@ -2,7 +2,7 @@
 # La carpeta datos/ del repositorio se monta en /data de CADA worker,
 # así todos los pods ven las mismas fotos (/data/entrada) y escriben en /data/salida.
 #
-# ${DATOS_DIR} es la ruta absoluta de datos/; la sustituye scripts/crear-cluster.sh con envsubst.
+# DATOS_DIR (ruta absoluta de datos/) la sustituye scripts/crear-cluster.sh.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: hpc-bordes

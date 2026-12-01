@@ -7,10 +7,42 @@ DATOS_DIR="$RAIZ/datos"
 RESULTADOS_DIR="$RAIZ/resultados"
 CLUSTER="hpc-bordes"
 IMAGEN="bordes:1.0"
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
+# Python del host (para merge.py y analyze.py). En Windows/Git Bash se busca el de miniforge/conda.
+if [[ -z "${PY:-}" ]]; then
+  for base in "$HOME/miniforge3" "$HOME/anaconda3" "$HOME/miniconda3"; do
+    if [[ -x "$base/python.exe" ]]; then   # conda en Windows: sus DLL deben estar en el PATH
+      export PATH="$base:$base/Library/bin:$base/Scripts:$PATH"
+      PY="$base/python.exe"; break
+    fi
+  done
+fi
+if [[ -z "${PY:-}" ]]; then
+  for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1; then PY="$c"; break; fi
+  done
+fi
 PY="${PY:-python3}"
 
-export HOST_UID="$(id -u)"
-export HOST_GID="$(id -g)"
+# Binarios locales (kind/kubectl descargados por scripts/instalar-herramientas.sh)
+export PATH="$RAIZ/bin:$PATH"
+
+if command -v cygpath >/dev/null 2>&1; then
+  # Windows (Git Bash + Docker Desktop): rutas estilo C:/... y el pod corre como root
+  ES_WINDOWS=1
+  DATOS_DIR_HOST="$(cygpath -m "$DATOS_DIR")"
+  export HOST_UID=0 HOST_GID=0
+else
+  ES_WINDOWS=0
+  DATOS_DIR_HOST="$DATOS_DIR"
+  export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
+fi
+
+# Sustituye ${VAR} en una plantilla YAML (equivalente a envsubst, sin depender de gettext)
+render() {
+  "$PY" -c 'import os, sys; sys.stdout.write(os.path.expandvars(open(sys.argv[1], encoding="utf-8").read()))' "$1"
+}
 
 cargar_dataset() {
   if [[ ! -f "$DATOS_DIR/dataset.env" ]]; then
@@ -33,7 +65,7 @@ lanzar_job() {
   mkdir -p "$DATOS_DIR/salida/$JOB_NAME"
   kubectl delete job "$JOB_NAME" --ignore-not-found --wait=true >/dev/null
 
-  envsubst < "$RAIZ/k8s/job-template.yaml" | kubectl apply -f - >/dev/null
+  render "$RAIZ/k8s/job-template.yaml" | kubectl apply -f - >/dev/null
   echo "  -> Job $JOB_NAME (p=$PARALLELISM, tareas=$COMPLETIONS, estrategia=$STRATEGY) lanzado"
 
   local estado=""

@@ -11,7 +11,7 @@ export JOB_NAME="$JOB" PARALLELISM=8 COMPLETIONS=16 STRATEGY=lpt SAVE_EDGES=1 FA
 export CPU_REQUEST="${CPU_REQUEST:-500m}" CPU_LIMIT="${CPU_LIMIT:-1}"
 mkdir -p "$DATOS_DIR/salida/$JOB"
 kubectl delete job "$JOB" --ignore-not-found --wait=true >/dev/null
-envsubst < "$RAIZ/k8s/job-template.yaml" | kubectl apply -f -
+render "$RAIZ/k8s/job-template.yaml" | kubectl apply -f -
 
 echo "Pods en vivo (se actualiza cada 3 s hasta que el Job termina):"
 while true; do

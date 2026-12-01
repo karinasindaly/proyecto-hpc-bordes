@@ -1,4 +1,4 @@
-# Plantilla del Job indexado. Las variables ${...} las sustituye scripts/lanzar-job.sh con envsubst.
+# Plantilla del Job indexado. Las variables ${...} las sustituye scripts/comun.sh (función render).
 apiVersion: batch/v1
 kind: Job
 metadata:

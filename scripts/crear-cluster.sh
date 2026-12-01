@@ -4,12 +4,12 @@
 source "$(dirname "$0")/comun.sh"
 
 mkdir -p "$DATOS_DIR/entrada" "$DATOS_DIR/salida"
-export DATOS_DIR
+export DATOS_DIR="$DATOS_DIR_HOST"
 
 if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
   echo "El clúster $CLUSTER ya existe."
 else
-  envsubst < "$RAIZ/k8s/kind-config.yaml" > "$RAIZ/k8s/.kind-config.generado.yaml"
+  render "$RAIZ/k8s/kind-config.yaml" > "$RAIZ/k8s/.kind-config.generado.yaml"
   kind create cluster --config "$RAIZ/k8s/.kind-config.generado.yaml"
 fi
 

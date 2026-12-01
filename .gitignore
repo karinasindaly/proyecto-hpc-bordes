@@ -7,3 +7,5 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+bin/
+resultados/log_todo.txt
