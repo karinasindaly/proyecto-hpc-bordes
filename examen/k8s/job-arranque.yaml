@@ -1,0 +1,47 @@
+# Job de 1 pod fijado a un nodo, para medir cuánto tarda en arrancar un pod
+# con la imagen ya descargada (caliente) o sin ella (fría). Procesa 1 sola foto.
+# Lo usa scripts/cluster/05-arranque-imagen.sh.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB_NAME}
+  labels:
+    app: bordes-arranque
+spec:
+  completions: 1
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        job-run: ${JOB_NAME}
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: ${NODO}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: worker
+          image: ${IMAGEN}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: JOB_COMPLETION_INDEX
+              value: "0"
+            - name: TOTAL_TASKS
+              value: "1"
+            - name: STRATEGY
+              value: "block"
+            - name: INPUT_DIR
+              value: "/data/entrada/${CARPETA}"
+            - name: OUTPUT_DIR
+              value: "/data/salida/${JOB_NAME}"
+            - name: MAX_PHOTOS
+              value: "1"
+          volumeMounts:
+            - name: datos
+              mountPath: /data
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: pvc-datos

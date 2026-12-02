@@ -1,0 +1,36 @@
+# Almacenamiento compartido por red: el NFS del líder como PersistentVolume + su PersistentVolumeClaim.
+# Las variables ${...} las sustituye scripts/cluster/comun.sh (función render) con los valores de config.env.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-datos-nfs
+  labels:
+    app: bordes
+spec:
+  capacity:
+    storage: 20Gi                       # informativo: NFS no impone el tamaño
+  accessModes:
+    - ReadWriteMany                     # todos los pods de todos los nodos leen y escriben a la vez
+  persistentVolumeReclaimPolicy: Retain # borrar el PVC no borra las fotos ni los resultados
+  storageClassName: ""                  # PV estático: sin aprovisionador dinámico
+  mountOptions:
+    - nfsvers=4.2
+    - hard                              # si el líder no responde, el pod espera en lugar de fallar
+  nfs:
+    server: ${IP_LIDER}                 # IP privada del líder en la subred de Azure
+    path: ${NFS_DIR}                    # /srv/datos: entrada/ (fotos) y salida/ (resultados)
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-datos
+  labels:
+    app: bordes
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""                  # vacío = no usar la StorageClass local-path de k3s
+  volumeName: pv-datos-nfs              # se une exactamente a este PV
+  resources:
+    requests:
+      storage: 20Gi

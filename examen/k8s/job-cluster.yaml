@@ -1,0 +1,87 @@
+# Job indexado para el clúster real. Es el mismo Job del proyecto (k8s/job-template.yaml) con 3 cambios:
+#   1. image: la imagen pública de GHCR en lugar de la cargada con "kind load" (imagePullPolicy IfNotPresent).
+#   2. volumes: el PVC NFS (ReadWriteMany) en lugar de hostPath.
+#   3. tolerations de 30 s: si un worker se apaga, sus pods se desalojan a los 30 s (el valor por defecto
+#      es 300 s) y el Job crea de nuevo esos índices en otro nodo.
+# topologySpreadConstraints ya venía del proyecto: reparte los pods entre los nodos.
+# Las variables ${...} las sustituye scripts/cluster/comun.sh (función render).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB_NAME}
+  labels:
+    app: bordes
+    estrategia: ${STRATEGY}
+spec:
+  completionMode: Indexed          # cada pod recibe JOB_COMPLETION_INDEX = 0..completions-1
+  completions: ${COMPLETIONS}      # número total de tareas (16 en el barrido)
+  parallelism: ${PARALLELISM}      # máximo de pods corriendo a la vez
+  backoffLimitPerIndex: 2          # reintentos por índice: si un índice falla (o lo desalojan) se repite solo él
+  maxFailedIndexes: 2
+  template:
+    metadata:
+      labels:
+        app: bordes
+        job-run: ${JOB_NAME}
+    spec:
+      restartPolicy: Never
+      securityContext:             # uid 1000 = dueño de /srv/datos en el líder (azureuser)
+        runAsUser: 1000
+        runAsGroup: 1000
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              job-run: ${JOB_NAME}
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: worker
+          image: ${IMAGEN}
+          imagePullPolicy: IfNotPresent   # se descarga de GHCR la primera vez en cada nodo
+          env:
+            - name: TOTAL_TASKS
+              value: "${COMPLETIONS}"
+            - name: STRATEGY
+              value: "${STRATEGY}"
+            - name: INPUT_DIR
+              value: "/data/entrada/${CARPETA}"
+            - name: OUTPUT_DIR
+              value: "/data/salida/${JOB_NAME}"
+            - name: MAX_PHOTOS
+              value: "${MAX_PHOTOS}"
+            - name: SAVE_EDGES
+              value: "${SAVE_EDGES}"
+            - name: FAIL_INDEX
+              value: "${FAIL_INDEX}"
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:               # iguales que en kind para que la comparación sea justa
+            requests:
+              cpu: "${CPU_REQUEST}"
+              memory: "512Mi"
+            limits:
+              cpu: "${CPU_LIMIT}"
+              memory: "1Gi"
+          volumeMounts:
+            - name: datos
+              mountPath: /data
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: pvc-datos   # NFS ReadWriteMany del líder

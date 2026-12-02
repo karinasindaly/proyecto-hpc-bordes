@@ -10,6 +10,11 @@ reparto: bloques, cíclica y por tamaño (LPT).
 DIV2K es el caso extremo del proyecto: son pocas fotos y muy grandes. Con 100 fotos y 16 tareas, a cada
 índice le tocan 6 o 7 fotos, así que una sola foto pesada desbalancea mucho la carga.
 
+## Examen: clúster real en Azure
+
+El mismo proyecto corriendo en un clúster k3s de 3 VMs en Azure, con la imagen en GHCR y los datos en
+NFS, está en [`examen/`](examen/README.md).
+
 ## Estructura
 
 ```
