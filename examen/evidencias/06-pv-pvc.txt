@@ -1,0 +1,27 @@
+$ kubectl get pv,pvc -o wide
+NAME                            CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM               STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE   VOLUMEMODE
+persistentvolume/pv-datos-nfs   20Gi       RWX            Retain           Bound    default/pvc-datos                  <unset>                          0s    Filesystem
+
+NAME                              STATUS   VOLUME         CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/pvc-datos   Bound    pv-datos-nfs   20Gi       RWX                           <unset>                 0s    Filesystem
+
+$ kubectl describe pv pv-datos-nfs
+Name:            pv-datos-nfs
+Labels:          app=bordes
+Annotations:     pv.kubernetes.io/bound-by-controller: yes
+Finalizers:      [kubernetes.io/pv-protection]
+StorageClass:    
+Status:          Bound
+Claim:           default/pvc-datos
+Reclaim Policy:  Retain
+Access Modes:    RWX
+VolumeMode:      Filesystem
+Capacity:        20Gi
+Node Affinity:   <none>
+Message:         
+Source:
+    Type:      NFS (an NFS mount that lasts the lifetime of a pod)
+    Server:    10.0.1.10
+    Path:      /srv/datos
+    ReadOnly:  false
+Events:        <none>

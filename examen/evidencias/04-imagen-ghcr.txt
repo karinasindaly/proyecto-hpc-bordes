@@ -1,0 +1,5 @@
+Consulta anónima (sin login) al registro: la imagen es pública.
+$ curl https://ghcr.io/v2/karinasindaly/bordes/manifests/1.0
+mediaType: application/vnd.oci.image.index.v1+json
+  plataforma linux/amd64  digest sha256:672f11efaa09...  1624 bytes
+  plataforma linux/arm64  digest sha256:82d80b84d266...  1624 bytes

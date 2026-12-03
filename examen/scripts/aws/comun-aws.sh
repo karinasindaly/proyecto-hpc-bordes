@@ -10,7 +10,7 @@ export MSYS_NO_PATHCONV=1          # Git Bash: no convertir rutas tipo /srv/... 
 export AWS_DEFAULT_REGION="$AWS_REGION" AWS_PAGER=""
 
 TODOS=("$LIDER" "${WORKERS[@]}")
-OPC_SSH=(-i "$LLAVE_SSH" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -o ServerAliveInterval=30)
+OPC_SSH=(-i "$LLAVE_SSH" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -o ConnectionAttempts=4 -o ServerAliveInterval=30)
 
 # AWS CLI: el comando "aws" si existe; si no, el módulo de Python (pip install awscli).
 # En Windows se quitan los \r de la salida para que las variables no queden con basura.
@@ -80,4 +80,18 @@ id_por_nombre() {  # id_por_nombre TIPO NOMBRE
     igw)    aws ec2 describe-internet-gateways --filters "Name=tag:Name,Values=$nombre" --query "InternetGateways[0].InternetGatewayId" --output text ;;
     rtb)    aws ec2 describe-route-tables --filters "Name=tag:Name,Values=$nombre" --query "RouteTables[0].RouteTableId" --output text ;;
   esac
+}
+
+# Algunas redes (como datos móviles o ciertos proveedores) salen a internet por varias IPs públicas que
+# cambian. Esta función consulta varias veces la IP de salida y permite SSH solo desde cada una (/32).
+permitir_mis_ips() {
+  local sg ip
+  sg="$(id_por_nombre sg "sg-$PROYECTO")"
+  [[ "$sg" == "None" ]] && return
+  for ip in $(for _ in 1 2 3 4 5 6 7 8; do curl -s https://checkip.amazonaws.com; done | tr -d '\r' | sort -u); do
+    aws ec2 authorize-security-group-ingress --group-id "$sg" \
+      --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$ip/32,Description=ssh-laptop}]" \
+      >/dev/null 2>&1 && echo "  SSH permitido desde $ip"
+  done
+  return 0
 }

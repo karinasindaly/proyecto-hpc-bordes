@@ -16,3 +16,5 @@ examen/tarea.sh
 examen/tarea.log
 examen/az-env.sh
 examen-hpc.zip
+examen/logs/
+examen/ejecutar.bat

@@ -17,7 +17,8 @@ import argparse
 from datetime import datetime, timezone
 
 # USD, us-east-1, bajo demanda (consultados en la página de precios de EC2/EBS/VPC)
-PRECIO_HORA = {"t3.micro": 0.0104, "t3.small": 0.0208, "t3.medium": 0.0416, "t3.large": 0.0832}
+PRECIO_HORA = {"t3.micro": 0.0104, "t3.small": 0.0208, "t3.medium": 0.0416, "t3.large": 0.0832,
+               "c7i-flex.large": 0.0848, "m7i-flex.large": 0.0958}
 PRECIO_IPV4_HORA = 0.005        # cada IPv4 pública
 PRECIO_GP3_GB_MES = 0.08
 HORAS_MES = 730
@@ -25,7 +26,7 @@ HORAS_MES = 730
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tipo", default="t3.medium")
+    ap.add_argument("--tipo", default="c7i-flex.large")
     ap.add_argument("--instancias", type=int, default=3)
     ap.add_argument("--disco-gb", type=int, default=30)
     ap.add_argument("--creado")

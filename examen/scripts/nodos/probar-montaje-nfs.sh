@@ -7,12 +7,11 @@ IP_LIDER="$1"
 NFS_DIR="$2"
 PUNTO=/mnt/prueba-nfs
 
-echo "\$ showmount -e $IP_LIDER"
-showmount -e "$IP_LIDER"
-echo
-echo "\$ sudo mount -t nfs $IP_LIDER:$NFS_DIR $PUNTO"
+# (No se usa showmount: consulta rpcbind/mountd de NFSv3, puertos que el grupo de seguridad no abre.
+#  NFSv4 solo necesita 2049/TCP.)
+echo "\$ sudo mount -t nfs -o nfsvers=4.2 $IP_LIDER:$NFS_DIR $PUNTO"
 sudo mkdir -p "$PUNTO"
-sudo mount -t nfs "$IP_LIDER:$NFS_DIR" "$PUNTO"
+sudo mount -t nfs -o nfsvers=4.2 "$IP_LIDER:$NFS_DIR" "$PUNTO"
 echo
 echo "\$ mount | grep $PUNTO"
 mount | grep "$PUNTO"

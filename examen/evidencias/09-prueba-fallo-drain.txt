@@ -1,0 +1,54 @@
+[21:41:22] Job fallo-drain: 3 tareas, parallelism 6, estrategia lpt. Nodo a fallar: hpc-worker2 (drain)
+[21:41:23] Esperando a que haya pods corriendo en hpc-worker2...
+
+----- ANTES del fallo -----
+NAME                  READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-drain-0-xpjd7   1/1     Running   0          3s    10.42.1.39    hpc-worker1   <none>           <none>            0
+fallo-drain-1-hd95b   1/1     Running   0          3s    10.42.2.172   hpc-worker2   <none>           <none>            1
+fallo-drain-2-2rthf   1/1     Running   0          3s    10.42.0.107   hpc-lider     <none>           <none>            2
+
+Índices corriendo en hpc-worker2:
+1 
+[21:41:27] $ kubectl drain hpc-worker2 --ignore-daemonsets --delete-emptydir-data
+node/hpc-worker2 cordoned
+evicting pod default/fallo-drain-1-hd95b
+pod/fallo-drain-1-hd95b evicted
+node/hpc-worker2 drained
+
+----- DESPUÉS del fallo (el Job sigue) -----
+NAME          STATUS                     ROLES           AGE   VERSION
+hpc-lider     Ready                      control-plane   48m   v1.37.2+k3s1
+hpc-worker1   Ready                      <none>          47m   v1.37.2+k3s1
+hpc-worker2   Ready,SchedulingDisabled   <none>          46m   v1.37.3+k3s1
+
+NAME                  READY   STATUS      RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-drain-0-xpjd7   0/1     Completed   0          9s    10.42.1.39    hpc-worker1   <none>           <none>            0
+fallo-drain-2-2rthf   0/1     Completed   0          9s    10.42.0.107   hpc-lider     <none>           <none>            2
+[21:41:34] Job fallo-drain terminó: Complete en 9 s
+
+----- FINAL -----
+NAME          STATUS     COMPLETIONS   DURATION   AGE
+fallo-drain   Complete   3/3           9s         11s
+
+NAME                  READY   STATUS      RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-drain-0-xpjd7   0/1     Completed   0          11s   10.42.1.39    hpc-worker1   <none>           <none>            0
+fallo-drain-2-2rthf   0/1     Completed   0          11s   10.42.0.107   hpc-lider     <none>           <none>            2
+
+Índices que corrían en hpc-worker2 al fallar y dónde se volvieron a ejecutar:
+  índice 1: fallo-drain-1-hd95b (en hpc-worker2, desalojado) -> 
+
+Resultado unido por merge.py:
+  tareas_esperadas: 3
+  tareas_encontradas: 3
+  fotos_procesadas: 100
+  errores: 0
+  pods_por_nodo: {'hpc-worker1': 1, 'hpc-worker2': 1, 'hpc-lider': 1}
+
+$ kubectl describe job fallo-drain  (eventos)
+Events:
+  Type    Reason            Age   From            Message
+  ----    ------            ----  ----            -------
+  Normal  SuccessfulCreate  12s   job-controller  Created pod: fallo-drain-0-xpjd7
+  Normal  SuccessfulCreate  12s   job-controller  Created pod: fallo-drain-2-2rthf
+  Normal  SuccessfulCreate  12s   job-controller  Created pod: fallo-drain-1-hd95b
+  Normal  Completed         3s    job-controller  Job completed

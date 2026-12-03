@@ -1,0 +1,23 @@
+Dataset en el NFS del líder (hpc-lider:/srv/datos)
+
+$ cat /srv/datos/dataset.env
+DATASET=div2k
+CARPETA=DIV2K_valid_HR
+NUM_FOTOS=100
+
+$ du -sh /srv/datos/entrada/DIV2K_valid_HR
+429M	/srv/datos/entrada/DIV2K_valid_HR
+
+$ ls /srv/datos/entrada/DIV2K_valid_HR | head
+total 439172
+drwxrwxr-x 2 ubuntu ubuntu    4096 Dec  3 21:00 .
+drwxr-xr-x 3 ubuntu ubuntu    4096 Dec  3 21:00 ..
+-rw-rw-r-- 1 ubuntu ubuntu 4717456 Dec  3 21:00 0801.png
+-rw-rw-r-- 1 ubuntu ubuntu 4122447 Dec  3 21:00 0802.png
+-rw-rw-r-- 1 ubuntu ubuntu 3603535 Dec  3 21:00 0803.png
+-rw-rw-r-- 1 ubuntu ubuntu 4299524 Dec  3 21:00 0804.png
+-rw-rw-r-- 1 ubuntu ubuntu 5563516 Dec  3 21:00 0805.png
+...
+
+$ sudo exportfs -v
+/srv/datos    	10.0.1.0/24(sync,wdelay,hide,no_subtree_check,anonuid=1000,anongid=1000,sec=sys,rw,secure,root_squash,all_squash)

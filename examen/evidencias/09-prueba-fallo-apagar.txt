@@ -1,0 +1,60 @@
+[21:43:23] Job fallo-apagar: 3 tareas, parallelism 6, estrategia lpt. Nodo a fallar: hpc-worker2 (apagar)
+[21:43:23] Esperando a que haya pods corriendo en hpc-worker2...
+
+----- ANTES del fallo -----
+NAME                   READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-apagar-0-qsslf   1/1     Running   0          3s    10.42.1.40    hpc-worker1   <none>           <none>            0
+fallo-apagar-1-sj67w   1/1     Running   0          3s    10.42.2.173   hpc-worker2   <none>           <none>            1
+fallo-apagar-2-gnt6q   1/1     Running   0          3s    10.42.0.108   hpc-lider     <none>           <none>            2
+
+Índices corriendo en hpc-worker2:
+1 
+[21:43:27] Apagando hpc-worker2 (sudo poweroff)...
+[21:43:28] Esperando a que hpc-worker2 esté NotReady...
+NAME          STATUS     ROLES           AGE   VERSION
+hpc-lider     Ready      control-plane   50m   v1.37.2+k3s1
+hpc-worker1   Ready      <none>          50m   v1.37.2+k3s1
+hpc-worker2   NotReady   <none>          49m   v1.37.3+k3s1
+[21:44:18] Taint out-of-service: el nodo está apagado, sus pods se dan por terminados
+node/hpc-worker2 modified
+
+----- DESPUÉS del fallo (el Job sigue) -----
+NAME          STATUS     ROLES           AGE   VERSION
+hpc-lider     Ready      control-plane   50m   v1.37.2+k3s1
+hpc-worker1   Ready      <none>          50m   v1.37.2+k3s1
+hpc-worker2   NotReady   <none>          49m   v1.37.3+k3s1
+
+NAME                   READY   STATUS        RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-apagar-0-qsslf   0/1     Completed     0          55s   10.42.1.40    hpc-worker1   <none>           <none>            0
+fallo-apagar-1-sj67w   1/1     Terminating   0          55s   10.42.2.173   hpc-worker2   <none>           <none>            1
+fallo-apagar-2-gnt6q   0/1     Completed     0          55s   10.42.0.108   hpc-lider     <none>           <none>            2
+[21:44:37] Job fallo-apagar terminó: Complete en 73 s
+
+----- FINAL -----
+NAME           STATUS     COMPLETIONS   DURATION   AGE
+fallo-apagar   Complete   3/3           73s        75s
+
+NAME                   READY   STATUS      RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+fallo-apagar-0-qsslf   0/1     Completed   0          75s   10.42.1.40    hpc-worker1   <none>           <none>            0
+fallo-apagar-1-8462c   0/1     Completed   0          12s   10.42.1.41    hpc-worker1   <none>           <none>            1
+fallo-apagar-2-gnt6q   0/1     Completed   0          75s   10.42.0.108   hpc-lider     <none>           <none>            2
+
+Índices que corrían en hpc-worker2 al fallar y dónde se volvieron a ejecutar:
+  índice 1: fallo-apagar-1-sj67w (en hpc-worker2, desalojado) -> fallo-apagar-1-8462c en hpc-worker1 (Succeeded)
+
+Resultado unido por merge.py:
+  tareas_esperadas: 3
+  tareas_encontradas: 3
+  fotos_procesadas: 100
+  errores: 0
+  pods_por_nodo: {'hpc-worker1': 2, 'hpc-lider': 1}
+
+$ kubectl describe job fallo-apagar  (eventos)
+Events:
+  Type    Reason            Age   From            Message
+  ----    ------            ----  ----            -------
+  Normal  SuccessfulCreate  75s   job-controller  Created pod: fallo-apagar-0-qsslf
+  Normal  SuccessfulCreate  75s   job-controller  Created pod: fallo-apagar-2-gnt6q
+  Normal  SuccessfulCreate  75s   job-controller  Created pod: fallo-apagar-1-sj67w
+  Normal  SuccessfulCreate  12s   job-controller  Created pod: fallo-apagar-1-8462c
+  Normal  Completed         2s    job-controller  Job completed

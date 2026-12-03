@@ -1,0 +1,39 @@
+$ kubectl get nodes -o wide
+NAME          STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+hpc-lider     Ready    control-plane   84s   v1.37.2+k3s1   10.0.1.10     <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-aws (amd64)   containerd://2.3.7-k3s1
+hpc-worker1   Ready    <none>          38s   v1.37.2+k3s1   10.0.1.11     <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-aws (amd64)   containerd://2.3.7-k3s1
+hpc-worker2   Ready    <none>          8s    v1.37.3+k3s1   10.0.1.12     <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-aws (amd64)   containerd://2.3.7-k3s1
+
+$ kubectl describe nodes | grep -E 'Name:|cpu:|memory:'  (capacidad de cada nodo)
+Name:               hpc-lider
+  cpu:                2
+  memory:             3903692Ki
+  cpu:                2
+  memory:             3903692Ki
+Name:               hpc-worker1
+  cpu:                2
+  memory:             3903680Ki
+  cpu:                2
+  memory:             3903680Ki
+Name:               hpc-worker2
+  cpu:                2
+  memory:             3903684Ki
+  cpu:                2
+  memory:             3903684Ki
+
+Hardware de cada máquina (para la tabla del README):
+--- hpc-lider (c7i-flex.large)
+CPU(s):                                  2
+Model name:                              Intel(R) Xeon(R) Platinum 8488C
+Mem:           3.7Gi       1.2Gi       434Mi       3.5Mi       2.4Gi       2.5Gi
+SO: Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws
+--- hpc-worker1 (c7i-flex.large)
+CPU(s):                                  2
+Model name:                              Intel(R) Xeon(R) Platinum 8488C
+Mem:           3.7Gi       583Mi       2.4Gi       3.0Mi       1.0Gi       3.2Gi
+SO: Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws
+--- hpc-worker2 (c7i-flex.large)
+CPU(s):                                  2
+Model name:                              Intel(R) Xeon(R) Platinum 8488C
+Mem:           3.7Gi       566Mi       2.4Gi       3.0Mi       1.0Gi       3.2Gi
+SO: Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws

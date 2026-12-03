@@ -4,6 +4,7 @@
 source "$(dirname "$0")/comun-aws.sh"
 requiere_aws
 cargar_ips
+permitir_mis_ips
 IP="$(ip_publica "$LIDER")"
 REMOTO="proyecto-hpc-bordes/examen"
 for carpeta in resultados evidencias; do

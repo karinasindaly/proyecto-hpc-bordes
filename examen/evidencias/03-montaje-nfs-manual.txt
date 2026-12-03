@@ -1,0 +1,21 @@
+$ sudo mount -t nfs -o nfsvers=4.2 10.0.1.10:/srv/datos /mnt/prueba-nfs
+
+$ mount | grep /mnt/prueba-nfs
+10.0.1.10:/srv/datos on /mnt/prueba-nfs type nfs4 (rw,relatime,vers=4.2,rsize=524288,wsize=524288,namlen=255,hard,fatal_neterrors=none,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.0.1.11,local_lock=none,addr=10.0.1.10)
+
+$ df -h /mnt/prueba-nfs
+Filesystem            Size  Used Avail Use% Mounted on
+10.0.1.10:/srv/datos   29G  3.8G   25G  14% /mnt/prueba-nfs
+
+$ ls /mnt/prueba-nfs
+total 16
+drwxr-xr-x 4 ubuntu ubuntu 4096 Dec  3 20:53 .
+drwxr-xr-x 3 root   root   4096 Dec  3 21:00 ..
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  3 20:53 entrada
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  3 20:53 salida
+
+$ echo ... > /mnt/prueba-nfs/salida/prueba-hpc-worker1.txt && cat /mnt/prueba-nfs/salida/prueba-hpc-worker1.txt
+Escrito desde hpc-worker1 el 2026-12-03T21:00:06Z
+
+$ sudo umount /mnt/prueba-nfs
+Montaje NFS correcto desde hpc-worker1.

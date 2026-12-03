@@ -1,0 +1,45 @@
+Corrida de demostración: 8 tareas, parallelism 4, estrategia lpt, 100 fotos, T = 13 s
+
+$ kubectl get pods -l job-run=demo-cluster -o wide
+NAME                   READY   STATUS      RESTARTS   AGE   IP          NODE          NOMINATED NODE   READINESS GATES   JOB-COMPLETION-INDEX
+demo-cluster-0-vrpm4   0/1     Completed   0          15s   10.42.1.6   hpc-worker1   <none>           <none>            0
+demo-cluster-1-rhhj9   0/1     Completed   0          14s   10.42.0.8   hpc-lider     <none>           <none>            1
+demo-cluster-2-bjz2w   0/1     Completed   0          15s   10.42.2.4   hpc-worker2   <none>           <none>            2
+demo-cluster-3-z2v8h   0/1     Completed   0          14s   10.42.1.7   hpc-worker1   <none>           <none>            3
+demo-cluster-4-vk7vf   0/1     Completed   0          8s    10.42.1.9   hpc-worker1   <none>           <none>            4
+demo-cluster-5-9xsvz   0/1     Completed   0          8s    10.42.0.9   hpc-lider     <none>           <none>            5
+demo-cluster-6-xxsfx   0/1     Completed   0          8s    10.42.2.5   hpc-worker2   <none>           <none>            6
+demo-cluster-7-g8xbx   0/1     Completed   0          8s    10.42.1.8   hpc-worker1   <none>           <none>            7
+
+Pods por nodo:
+      2 hpc-lider
+      4 hpc-worker1
+      2 hpc-worker2
+
+$ kubectl get job demo-cluster
+NAME           STATUS     COMPLETIONS   DURATION   AGE
+demo-cluster   Complete   8/8           13s        16s
+
+Eventos de descarga de la imagen (primera vez en cada nodo):
+demo-cluster-0-vrpm4   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-0-zq6wv   Successfully pulled image "ghcr.io/karinasindaly/bordes:1.0" in 2.186s (2.186s including waiting). Image size: 68000241 bytes.
+demo-cluster-1-76rg4   Successfully pulled image "ghcr.io/karinasindaly/bordes:1.0" in 2.538s (2.538s including waiting). Image size: 68000241 bytes.
+demo-cluster-1-rhhj9   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-2-bjz2w   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-2-tsrzf   Successfully pulled image "ghcr.io/karinasindaly/bordes:1.0" in 2.429s (2.429s including waiting). Image size: 68000241 bytes.
+demo-cluster-3-29n9v   Successfully pulled image "ghcr.io/karinasindaly/bordes:1.0" in 2.184s (2.184s including waiting). Image size: 68000241 bytes.
+demo-cluster-3-z2v8h   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-4-vk7vf   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-4-zv7ps   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-5-9xsvz   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-5-nx9hl   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-6-g2wz6   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-6-xxsfx   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-7-g8xbx   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+demo-cluster-7-lpkws   Container image "ghcr.io/karinasindaly/bordes:1.0" already present on machine and can be accessed by the pod
+
+Resumen de merge.py (fotos procesadas, errores, desbalance):
+  fotos_procesadas: 100
+  errores: 0
+  desbalance_I: 1.2972
+  pods_por_nodo: {'hpc-worker1': 4, 'hpc-lider': 2, 'hpc-worker2': 2}

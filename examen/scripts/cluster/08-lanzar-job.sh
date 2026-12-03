@@ -13,12 +13,12 @@ kubectl get nodes -o wide
 echo
 aplicar_job "$JOB" "$P" "$TAREAS" "$EST" 1 -1 0
 while [[ -z "$(estado_job "$JOB")" ]]; do
-  clear
+  clear 2>/dev/null || true   # sin terminal (nohup) clear falla: no debe detener el script
   echo "Job $JOB  (p=$P, tareas=$TAREAS, $EST)   T = $(t_job "$JOB") s"
   pods_job "$JOB"
   sleep 2
 done
-clear
+clear 2>/dev/null || true
 pods_job "$JOB"
 echo
 echo "Terminó en T = $(t_job "$JOB") s  ($NUM_FOTOS fotos → $(awk -v n="$NUM_FOTOS" -v t="$(t_job "$JOB")" 'BEGIN{printf "%.2f", n/t}') fotos/s)"

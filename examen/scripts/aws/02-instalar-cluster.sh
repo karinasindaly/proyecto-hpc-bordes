@@ -8,6 +8,7 @@
 source "$(dirname "$0")/comun-aws.sh"
 requiere_aws
 cargar_ips
+permitir_mis_ips
 EVID="$EXAMEN/evidencias"
 mkdir -p "$EVID"
 

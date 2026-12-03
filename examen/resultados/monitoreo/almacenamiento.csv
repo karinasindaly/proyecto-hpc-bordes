@@ -1,0 +1,4 @@
+medicion,segundos,mb_por_segundo
+disco_local_lider,2.505,179.4
+nfs_desde_worker_sin_cache,2.810,160.0
+nfs_desde_worker_cache_servidor,0.386,1164.5

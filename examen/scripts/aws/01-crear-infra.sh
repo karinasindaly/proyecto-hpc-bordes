@@ -65,7 +65,7 @@ echo "Internet gateway $IGW, tabla de rutas $RTB (0.0.0.0/0 -> IGW)"
 MI_IP="$(curl -s https://checkip.amazonaws.com | tr -d '[:space:]')"
 SG="$(id_por_nombre sg "sg-$PROYECTO")"
 if [[ "$SG" == "None" ]]; then
-  SG="$(aws ec2 create-security-group --group-name "sg-$PROYECTO" --description "Cluster k3s del examen HPC" \
+  SG="$(aws ec2 create-security-group --group-name "$PROYECTO-sg" --description "Cluster k3s del examen HPC" \
     --vpc-id "$VPC" --tag-specifications "$(TAGS security-group "sg-$PROYECTO")" --query GroupId --output text)"
   regla() {  # regla PROTOCOLO PUERTO ORIGEN DESCRIPCION
     aws ec2 authorize-security-group-ingress --group-id "$SG" \

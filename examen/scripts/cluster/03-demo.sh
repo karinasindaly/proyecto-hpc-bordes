@@ -10,7 +10,7 @@ JOB="demo-cluster"
 aplicar_job "$JOB" 4 8 lpt 1 -1 0
 echo "Pods en vivo (se actualiza cada 3 s):"
 while [[ -z "$(estado_job "$JOB")" ]]; do
-  clear
+  clear 2>/dev/null || true   # sin terminal (nohup) clear falla: no debe detener el script
   pods_job "$JOB"
   sleep 3
 done

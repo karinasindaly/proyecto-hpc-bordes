@@ -1,8 +1,9 @@
-# Job indexado para el clúster real. Es el mismo Job del proyecto (k8s/job-template.yaml) con 3 cambios:
+# Job indexado para el clúster real. Es el mismo Job del proyecto (k8s/job-template.yaml) con 4 cambios:
 #   1. image: la imagen pública de GHCR en lugar de la cargada con "kind load" (imagePullPolicy IfNotPresent).
 #   2. volumes: el PVC NFS (ReadWriteMany) en lugar de hostPath.
 #   3. tolerations de 30 s: si un worker se apaga, sus pods se desalojan a los 30 s (el valor por defecto
 #      es 300 s) y el Job crea de nuevo esos índices en otro nodo.
+#   4. terminationGracePeriodSeconds: 5 para que un drain interrumpa de verdad al pod.
 # topologySpreadConstraints ya venía del proyecto: reparte los pods entre los nodos.
 # Las variables ${...} las sustituye scripts/cluster/comun.sh (función render).
 apiVersion: batch/v1
@@ -25,6 +26,9 @@ spec:
         job-run: ${JOB_NAME}
     spec:
       restartPolicy: Never
+      # Si drenan o apagan el nodo, el pod tiene 5 s para terminar; después se mata y el Job vuelve a
+      # crear ese índice en otro nodo (por defecto son 30 s y el pod suele alcanzar a terminar ahí mismo).
+      terminationGracePeriodSeconds: 5
       securityContext:             # uid 1000 = dueño de /srv/datos en el líder (azureuser)
         runAsUser: 1000
         runAsGroup: 1000

@@ -3,7 +3,9 @@
 # Uso:
 #   scripts/cluster/07-prueba-fallo.sh hpc-worker1          -> drena el nodo (kubectl drain)
 #   scripts/cluster/07-prueba-fallo.sh hpc-worker1 apagar   -> apaga la VM (sudo poweroff)
-#   PARALELISMO=6 scripts/cluster/07-prueba-fallo.sh hpc-worker2
+#   PARALELISMO=3 TAREAS=3 scripts/cluster/07-prueba-fallo.sh hpc-worker2
+# Por defecto: 3 tareas (≈33 fotos por pod) guardando las imágenes de bordes, para que cada pod tarde
+# lo suficiente y el drenado lo alcance a la mitad (en AWS cada foto tarda ~0.2 s).
 #
 # Qué pasa con los índices que corrían en ese nodo:
 #  - drain: el nodo queda cordoned (no recibe pods nuevos) y sus pods se DESALOJAN. El controlador del
@@ -22,6 +24,7 @@ cargar_dataset
 NODO="${1:?Uso: $0 <nodo> [drain|apagar]}"
 MODO="${2:-drain}"
 P="${PARALELISMO:-$(nucleos_totales)}"
+TAREAS="${TAREAS:-3}"
 JOB="fallo-$MODO"
 OUT="$EVID/09-prueba-fallo-$MODO.txt"
 kubectl get node "$NODO" >/dev/null
@@ -29,13 +32,16 @@ kubectl get node "$NODO" >/dev/null
 
 registro() { echo "[$(date +%T)] $*" | tee -a "$OUT"; }
 : > "$OUT"
-registro "Job $JOB: 16 tareas, parallelism $P, estrategia lpt. Nodo a fallar: $NODO ($MODO)"
-aplicar_job "$JOB" "$P" 16 lpt 0 -1 0
+registro "Job $JOB: $TAREAS tareas, parallelism $P, estrategia lpt. Nodo a fallar: $NODO ($MODO)"
+aplicar_job "$JOB" "$P" "$TAREAS" lpt 1 -1 0
 
 registro "Esperando a que haya pods corriendo en $NODO..."
 until kubectl get pods -l job-run="$JOB" --field-selector "spec.nodeName=$NODO,status.phase=Running" \
         --no-headers 2>/dev/null | grep -q .; do sleep 1; done
-sleep 3   # que ya lleven unos segundos procesando
+sleep 2   # que ya lleven un par de segundos procesando
+# Pods que estaban corriendo en el nodo justo antes del fallo: índice -> pod
+ANTES="$(kubectl get pods -l job-run="$JOB" --field-selector "spec.nodeName=$NODO,status.phase=Running" \
+  -o jsonpath='{range .items[*]}{.metadata.labels.batch\.kubernetes\.io/job-completion-index}{" "}{.metadata.name}{"\n"}{end}')"
 {
   echo; echo "----- ANTES del fallo -----"
   pods_job "$JOB"
@@ -75,10 +81,16 @@ registro "Job $JOB terminó: $E en $(t_job "$JOB") s"
   echo
   pods_job "$JOB"
   echo
-  echo "Índices que se ejecutaron más de una vez (desalojados y recreados):"
-  kubectl get pods -l job-run="$JOB" \
-    -o jsonpath='{range .items[*]}{.metadata.labels.batch\.kubernetes\.io/job-completion-index}{" "}{.spec.nodeName}{" "}{.status.phase}{"\n"}{end}' \
-    | sort -n | awk '{c[$1]++; l[$1]=l[$1] " " $2 "(" $3 ")"} END {for (i in c) if (c[i] > 1) print "  índice " i ":" l[i]}' | sort -k2 -n
+  echo "Índices que corrían en $NODO al fallar y dónde se volvieron a ejecutar:"
+  if [[ -z "$ANTES" ]]; then
+    echo "  (ninguno: los pods de $NODO ya habían terminado; repite con menos TAREAS)"
+  fi
+  while read -r idx pod_viejo; do
+    [[ -z "$idx" ]] && continue
+    nuevo="$(kubectl get pods -l "job-run=$JOB,batch.kubernetes.io/job-completion-index=$idx" \
+      -o jsonpath='{range .items[*]}{.metadata.name}{" en "}{.spec.nodeName}{" ("}{.status.phase}{")"}{end}')"
+    echo "  índice $idx: $pod_viejo (en $NODO, interrumpido) -> $nuevo"
+  done <<< "$ANTES"
   echo
   echo "Resultado unido por merge.py:"
   "$PY" -c 'import json,sys; s=json.load(open(sys.argv[1])); [print(f"  {k}: {s[k]}") for k in ("tareas_esperadas","tareas_encontradas","fotos_procesadas","errores","pods_por_nodo")]' "$RES/fallo-$MODO-summary.json"

@@ -1,0 +1,3 @@
+nodo,ancho_banda_gbps,latencia_ms
+hpc-worker1,9.53,0.296
+hpc-worker2,4.965,0.294

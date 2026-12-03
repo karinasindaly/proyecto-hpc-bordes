@@ -1,0 +1,192 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"Job\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"bordes\",\"estrategia\":\"lpt\"},\"name\":\"cl-lpt-p8-r2\",\"namespace\":\"default\"},\"spec\":{\"backoffLimitPerIndex\":2,\"completionMode\":\"Indexed\",\"completions\":16,\"maxFailedIndexes\":2,\"parallelism\":8,\"template\":{\"metadata\":{\"labels\":{\"app\":\"bordes\",\"job-run\":\"cl-lpt-p8-r2\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"TOTAL_TASKS\",\"value\":\"16\"},{\"name\":\"STRATEGY\",\"value\":\"lpt\"},{\"name\":\"INPUT_DIR\",\"value\":\"/data/entrada/DIV2K_valid_HR\"},{\"name\":\"OUTPUT_DIR\",\"value\":\"/data/salida/cl-lpt-p8-r2\"},{\"name\":\"MAX_PHOTOS\",\"value\":\"0\"},{\"name\":\"SAVE_EDGES\",\"value\":\"0\"},{\"name\":\"FAIL_INDEX\",\"value\":\"-1\"},{\"name\":\"NODE_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"spec.nodeName\"}}},{\"name\":\"POD_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.name\"}}}],\"image\":\"ghcr.io/karinasindaly/bordes:1.0\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"worker\",\"resources\":{\"limits\":{\"cpu\":\"1\",\"memory\":\"1Gi\"},\"requests\":{\"cpu\":\"500m\",\"memory\":\"512Mi\"}},\"volumeMounts\":[{\"mountPath\":\"/data\",\"name\":\"datos\"}]}],\"restartPolicy\":\"Never\",\"securityContext\":{\"runAsGroup\":1000,\"runAsUser\":1000},\"tolerations\":[{\"effect\":\"NoExecute\",\"key\":\"node.kubernetes.io/unreachable\",\"operator\":\"Exists\",\"tolerationSeconds\":30},{\"effect\":\"NoExecute\",\"key\":\"node.kubernetes.io/not-ready\",\"operator\":\"Exists\",\"tolerationSeconds\":30}],\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"job-run\":\"cl-lpt-p8-r2\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}],\"volumes\":[{\"name\":\"datos\",\"persistentVolumeClaim\":{\"claimName\":\"pvc-datos\"}}]}}}}\n"
+        },
+        "creationTimestamp": "2026-12-03T21:20:53Z",
+        "generation": 1,
+        "labels": {
+            "app": "bordes",
+            "estrategia": "lpt"
+        },
+        "name": "cl-lpt-p8-r2",
+        "namespace": "default",
+        "resourceVersion": "7407",
+        "uid": "733e0c0d-841d-4d49-912b-4c07e4d27bf4"
+    },
+    "spec": {
+        "backoffLimit": 2147483647,
+        "backoffLimitPerIndex": 2,
+        "completionMode": "Indexed",
+        "completions": 16,
+        "manualSelector": false,
+        "maxFailedIndexes": 2,
+        "parallelism": 8,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "733e0c0d-841d-4d49-912b-4c07e4d27bf4"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "labels": {
+                    "app": "bordes",
+                    "batch.kubernetes.io/controller-uid": "733e0c0d-841d-4d49-912b-4c07e4d27bf4",
+                    "batch.kubernetes.io/job-name": "cl-lpt-p8-r2",
+                    "controller-uid": "733e0c0d-841d-4d49-912b-4c07e4d27bf4",
+                    "job-name": "cl-lpt-p8-r2",
+                    "job-run": "cl-lpt-p8-r2"
+                }
+            },
+            "spec": {
+                "containers": [
+                    {
+                        "env": [
+                            {
+                                "name": "TOTAL_TASKS",
+                                "value": "16"
+                            },
+                            {
+                                "name": "STRATEGY",
+                                "value": "lpt"
+                            },
+                            {
+                                "name": "INPUT_DIR",
+                                "value": "/data/entrada/DIV2K_valid_HR"
+                            },
+                            {
+                                "name": "OUTPUT_DIR",
+                                "value": "/data/salida/cl-lpt-p8-r2"
+                            },
+                            {
+                                "name": "MAX_PHOTOS",
+                                "value": "0"
+                            },
+                            {
+                                "name": "SAVE_EDGES",
+                                "value": "0"
+                            },
+                            {
+                                "name": "FAIL_INDEX",
+                                "value": "-1"
+                            },
+                            {
+                                "name": "NODE_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "spec.nodeName"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "POD_NAME",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.name"
+                                    }
+                                }
+                            }
+                        ],
+                        "image": "ghcr.io/karinasindaly/bordes:1.0",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "worker",
+                        "resources": {
+                            "limits": {
+                                "cpu": "1",
+                                "memory": "1Gi"
+                            },
+                            "requests": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/data",
+                                "name": "datos"
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "runAsGroup": 1000,
+                    "runAsUser": 1000
+                },
+                "terminationGracePeriodSeconds": 30,
+                "tolerations": [
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 30
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 30
+                    }
+                ],
+                "topologySpreadConstraints": [
+                    {
+                        "labelSelector": {
+                            "matchLabels": {
+                                "job-run": "cl-lpt-p8-r2"
+                            }
+                        },
+                        "maxSkew": 1,
+                        "topologyKey": "kubernetes.io/hostname",
+                        "whenUnsatisfiable": "ScheduleAnyway"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "name": "datos",
+                        "persistentVolumeClaim": {
+                            "claimName": "pvc-datos"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "status": {
+        "completedIndexes": "0-15",
+        "completionTime": "2026-12-03T21:21:07Z",
+        "conditions": [
+            {
+                "lastProbeTime": "2026-12-03T21:21:07Z",
+                "lastTransitionTime": "2026-12-03T21:21:07Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "SuccessCriteriaMet"
+            },
+            {
+                "lastProbeTime": "2026-12-03T21:21:07Z",
+                "lastTransitionTime": "2026-12-03T21:21:07Z",
+                "message": "Reached expected number of succeeded pods",
+                "reason": "CompletionsReached",
+                "status": "True",
+                "type": "Complete"
+            }
+        ],
+        "failedIndexes": "",
+        "ready": 0,
+        "startTime": "2026-12-03T21:20:53Z",
+        "succeeded": 16,
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+    }
+}

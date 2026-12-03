@@ -17,16 +17,17 @@ distintas? La línea base es `resultados/tiempos.csv`, el barrido del proyecto e
 
 | Rol | Nombre (= hostname = nodo) | Tipo EC2 | vCPU | RAM | Sistema | IP privada |
 |---|---|---|---|---|---|---|
-| Líder: control-plane de k3s, servidor NFS y también nodo de trabajo | `hpc-lider` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.10 |
-| Worker (agente k3s + cliente NFS) | `hpc-worker1` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.11 |
-| Worker (agente k3s + cliente NFS) | `hpc-worker2` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.12 |
+| Líder: control-plane de k3s, servidor NFS y también nodo de trabajo | `hpc-lider` | c7i-flex.large | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.10 |
+| Worker (agente k3s + cliente NFS) | `hpc-worker1` | c7i-flex.large | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.11 |
+| Worker (agente k3s + cliente NFS) | `hpc-worker2` | c7i-flex.large | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.12 |
 | **Total** | | | **6** | 12 GiB | | |
 
-Región `us-east-1`, zona `us-east-1a`. El modelo exacto de CPU de cada instancia queda en `evidencias/02-nodos.txt`.
+Región `us-east-1`, zona `us-east-1a`. CPU: Intel Xeon Platinum 8488C (Sapphire Rapids); kernel 7.0.0-1018-aws;
+k3s v1.37. Detalle en `evidencias/02-nodos.txt`. La laptop de kind: 4 núcleos y 8 GB de RAM.
 El líder también corre pods (k3s lo permite por defecto), así que trabajan los 6 núcleos.
 
-> Las t3 son *burstable*: en modo *unlimited* (el de por defecto) no se frenan al agotar créditos, solo se
-> cobra un poco más. `06-cuello-botella.sh` mide el `%steal` por si el hipervisor les quita CPU.
+> **¿Por qué c7i-flex.large?** Es de los tipos que permite el plan gratuito de AWS, tiene 2 vCPU y 4 GiB y no es
+> *burstable* (no se frena por créditos de CPU). `06-cuello-botella.sh` midió `%steal` ≈ 0 %.
 
 ## Diagrama de la red
 
@@ -187,8 +188,16 @@ kubectl uncordon hpc-worker1
 scripts/cluster/07-prueba-fallo.sh hpc-worker2 apagar      # o lo apaga (sudo poweroff)
 ```
 
+**Lo que se midió en el ensayo** (`evidencias/09-*.txt`):
+- *Drain* de `hpc-worker2` con 3 tareas: el pod del índice 1 recibió la orden de terminar, pero en AWS cada pod
+  tarda ~6 s y alcanzó a terminar dentro de su periodo de gracia, así que el índice quedó completo en ese nodo;
+  el Job terminó 3/3, 100 fotos, 0 errores.
+- *Apagado* de `hpc-worker2`: el nodo pasó a `NotReady` en ~50 s, su pod (índice 1) quedó en `Terminating`;
+  con el taint `out-of-service` el Job **recreó el índice 1 en `hpc-worker1`** y terminó 3/3 en 73 s, 0 errores.
+
 **¿Qué pasa con los índices que corrían en el nodo drenado?** `kubectl drain` marca el nodo como no
-programable (cordon) y **desaloja** sus pods. Para el Job, esos índices no terminaron, así que su
+programable (cordon) y **desaloja** sus pods: les manda SIGTERM y les da `terminationGracePeriodSeconds` (5 s en
+este Job) para terminar. Si el pod alcanza a terminar, su índice cuenta como completado; si no, se mata. Para el Job, esos índices no terminaron, así que su
 controlador crea un pod nuevo **con el mismo índice** en otro nodo. Cada desalojo cuenta como un fallo
 de ese índice, y `backoffLimitPerIndex: 2` deja reintentar dos veces. Los índices que ya habían
 terminado no se repiten, porque su `part-XXXX.csv/json` ya está en el NFS. Como todos los nodos leen y
@@ -215,7 +224,7 @@ esos pods; el resto ya está guardado en el NFS.
 | Arranque con y sin imagen | `resultados/arranque.csv`, `evidencias/08-arranque-imagen.txt` |
 | Gráfica kind vs. clúster | `resultados/grafica_kind_vs_cluster.png`, `resultados/tabla_kind_vs_cluster.md` |
 | Cuello de botella con datos | `resultados/monitoreo/`, `resultados/grafica_monitoreo.png`, `resultados/analisis.md` |
-| Prueba de fallo | `evidencias/09-prueba-fallo-drain.txt` (y `-apagar.txt`) |
+| Prueba de fallo | `evidencias/09-prueba-fallo-drain.txt`, `evidencias/09-prueba-fallo-apagar.txt` |
 | Costo y limpieza (Ruta B) | `evidencias/99-costo.md`, `evidencias/99-recursos-borrados.txt` |
 | Reporte | `docs/reporte-examen.md` |
 
