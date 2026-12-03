@@ -89,7 +89,12 @@ registro "Job $JOB terminó: $E en $(t_job "$JOB") s"
 
 echo
 if [[ "$MODO" == "apagar" ]]; then
-  echo "Para regresar el nodo: en tu laptop  az vm start -g $GRUPO -n $NODO"
+  if [[ "$NUBE" == "aws" ]]; then
+    echo "Para regresar el nodo: en la consola de AWS (EC2 → Instancias → $NODO → Iniciar) o en tu laptop:"
+    echo "  aws ec2 start-instances --instance-ids <id de $NODO>"
+  else
+    echo "Para regresar el nodo: en tu laptop  az vm start -g $GRUPO -n $NODO"
+  fi
   echo "y luego aquí: kubectl taint nodes $NODO node.kubernetes.io/out-of-service- && kubectl uncordon $NODO"
 else
   echo "Para regresar el nodo: kubectl uncordon $NODO"

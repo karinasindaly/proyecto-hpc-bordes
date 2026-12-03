@@ -9,3 +9,10 @@ __pycache__/
 venv/
 bin/
 resultados/log_todo.txt
+
+# Examen: credenciales y archivos de trabajo locales (nunca se suben)
+examen/credenciales-aws.txt
+examen/tarea.sh
+examen/tarea.log
+examen/az-env.sh
+examen-hpc.zip

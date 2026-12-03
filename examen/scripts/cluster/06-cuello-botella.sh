@@ -3,7 +3,7 @@
 #   A. Red: ancho de banda (iperf3) y latencia (ping) de cada worker al líder.
 #   B. Almacenamiento: leer las 100 fotos (sin caché) del disco local del líder vs. por NFS desde un worker.
 #   C. Un Job con parallelism = núcleos del clúster mientras se registra cada 2 s en TODOS los nodos:
-#        mpstat  -> %usr, %iowait, %steal (steal = CPU que Azure le quita a una VM burstable sin créditos)
+#        mpstat  -> %usr, %iowait, %steal (steal = CPU que el hipervisor de la nube le quita a la VM)
 #        iostat  -> %util del disco del líder (el que sirve el NFS)
 #        kubectl top nodes
 # Resultado: examen/resultados/monitoreo/*  (lo resume scripts/analyze_cluster.py)

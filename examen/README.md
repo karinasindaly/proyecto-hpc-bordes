@@ -1,35 +1,32 @@
-# Examen HPC — Detección de bordes en un clúster real (Ruta B: Azure)
+# Examen HPC — Detección de bordes en un clúster real (Ruta B: AWS)
 
 Es el mismo proyecto de detección de bordes, con el mismo dataset (**DIV2K validación, 100 fotos 2K**).
-La diferencia es que ahora corre en un **clúster k3s de 3 máquinas virtuales en Azure** y no en kind
+La diferencia es que ahora corre en un **clúster k3s de 3 instancias EC2 en AWS** y no en kind
 dentro de una laptop. El código de `app/` no cambia. Lo que cambia es la infraestructura: hay red real
 entre nodos, la imagen está en un registro público (GHCR) y el almacenamiento se comparte por NFS.
 
 **Pregunta central:** ¿qué cambia en el rendimiento cuando los pods corren de verdad en máquinas
 distintas? La línea base es `resultados/tiempos.csv`, el barrido del proyecto en kind.
 
-**Autora:** Karina Sindaly Pérez Lumbreras · **Ruta elegida:** B (nube, Azure for Students)
+**Autora:** Karina Sindaly Pérez Lumbreras · **Ruta elegida:** B (nube, AWS — plan gratuito)
+
+> Los scripts de `scripts/azure/` son una alternativa equivalente para Azure for Students. La nube activa se elige
+> con `NUBE=` en `config.env`.
 
 ## Máquinas
 
-| Rol | Nombre (= hostname = nodo) | Tamaño Azure | vCPU | RAM | Sistema | IP privada |
+| Rol | Nombre (= hostname = nodo) | Tipo EC2 | vCPU | RAM | Sistema | IP privada |
 |---|---|---|---|---|---|---|
-| Líder: control-plane de k3s, servidor NFS y también nodo de trabajo | `hpc-lider` | Standard_B2s | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.10 |
-| Worker (agente k3s + cliente NFS) | `hpc-worker1` | Standard_B1ms | 1 | 2 GiB | Ubuntu 24.04 LTS | 10.0.1.11 |
-| Worker (agente k3s + cliente NFS) | `hpc-worker2` | Standard_B1ms | 1 | 2 GiB | Ubuntu 24.04 LTS | 10.0.1.12 |
-| **Total** | | | **4** | 8 GiB | | |
+| Líder: control-plane de k3s, servidor NFS y también nodo de trabajo | `hpc-lider` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.10 |
+| Worker (agente k3s + cliente NFS) | `hpc-worker1` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.11 |
+| Worker (agente k3s + cliente NFS) | `hpc-worker2` | t3.medium | 2 | 4 GiB | Ubuntu 24.04 LTS | 10.0.1.12 |
+| **Total** | | | **6** | 12 GiB | | |
 
-El modelo exacto de CPU de cada VM queda en `evidencias/02-nodos.txt`.
+Región `us-east-1`, zona `us-east-1a`. El modelo exacto de CPU de cada instancia queda en `evidencias/02-nodos.txt`.
+El líder también corre pods (k3s lo permite por defecto), así que trabajan los 6 núcleos.
 
-**¿Por qué estos tamaños?** Azure for Students limita la cuota a **4 vCPU por región**. Con 3 VMs, el
-reparto que cabe es 2 + 1 + 1. El líder también corre pods (k3s lo permite por defecto), así que los
-4 núcleos trabajan. Si tu cuota es mayor, cambia `TAM_WORKER` en `config.env`.
-
-> **Ojo con la serie B (burstable):** estas VMs funcionan con créditos de CPU. Mientras tienen
-> créditos, corren al 100 %. Cuando se les acaban, Azure las baja a su línea base (20 % en B1ms y
-> 40 % en B2s), y eso aparece como `%steal` en `mpstat`. Antes del barrido deja las VMs encendidas
-> un rato para que junten créditos. Puedes revisarlos en el portal: VM → Métricas →
-> *CPU Credits Remaining*. `06-cuello-botella.sh` mide el steal para que se vea en los datos.
+> Las t3 son *burstable*: en modo *unlimited* (el de por defecto) no se frenan al agotar créditos, solo se
+> cobra un poco más. `06-cuello-botella.sh` mide el `%steal` por si el hipervisor les quita CPU.
 
 ## Diagrama de la red
 
@@ -38,8 +35,8 @@ flowchart LR
   laptop["Laptop (Windows + Git Bash)<br/>az CLI · ssh"]
   ghcr[("GHCR<br/>ghcr.io/karinasindaly/bordes:1.0<br/>amd64 + arm64")]
   div2k[("DIV2K<br/>data.vision.ee.ethz.ch")]
-  subgraph azure["Azure · rg-hpc-bordes · VNet 10.0.0.0/16"]
-    subgraph subnet["Subred 10.0.1.0/24 · NSG nsg-hpc"]
+  subgraph azure["AWS us-east-1 · VPC vpc-hpc-bordes 10.0.0.0/16"]
+    subgraph subnet["Subred pública 10.0.1.0/24 · grupo de seguridad sg-hpc-bordes"]
       lider["hpc-lider 10.0.1.10<br/>k3s server :6443<br/>NFS /srv/datos :2049<br/>kubelet :10250"]
       w1["hpc-worker1 10.0.1.11<br/>k3s agent · kubelet :10250<br/>cliente NFS"]
       w2["hpc-worker2 10.0.1.12<br/>k3s agent · kubelet :10250<br/>cliente NFS"]
@@ -55,7 +52,7 @@ flowchart LR
   div2k -- "descarga directa al NFS" --> lider
 ```
 
-Reglas del grupo de seguridad (`scripts/azure/01-crear-infra.sh`):
+Reglas del grupo de seguridad (`scripts/aws/01-crear-infra.sh`):
 
 | Puerto | Protocolo | Origen | Para qué |
 |---|---|---|---|
@@ -65,13 +62,14 @@ Reglas del grupo de seguridad (`scripts/azure/01-crear-infra.sh`):
 | 8472 | UDP | 10.0.1.0/24 | VXLAN de flannel (red de pods entre nodos) |
 | 2049 | TCP | 10.0.1.0/24 | NFS |
 | 5201 | TCP | 10.0.1.0/24 | iperf3 (medición de red) |
+| ICMP | — | 10.0.1.0/24 | ping (latencia) |
 
 ## Qué cambia respecto a kind
 
 | | kind (proyecto) | Clúster real (examen) |
 |---|---|---|
-| Nodos | 1 control-plane + 3 workers como contenedores en una laptop | 3 VMs: el líder también es worker |
-| Red entre nodos | bridge de Docker dentro de la laptop | subred de Azure + VXLAN de flannel |
+| Nodos | 1 control-plane + 3 workers como contenedores en una laptop | 3 instancias EC2: el líder también es worker |
+| Red entre nodos | bridge de Docker dentro de la laptop | subred de la VPC + VXLAN de flannel |
 | Imagen | `kind load docker-image` (`imagePullPolicy: Never`) | `ghcr.io/karinasindaly/bordes:1.0` pública y multi-plataforma (`IfNotPresent`) |
 | Datos | `hostPath` → carpeta `datos/` de la laptop | PV NFS `ReadWriteMany` + PVC → `/srv/datos` del líder |
 | Reparto | `topologySpreadConstraints` | igual, y además `tolerations` de 30 s para recrear índices si un nodo se apaga |
@@ -87,7 +85,14 @@ examen/
     job-cluster.yaml         Job indexado: imagen de GHCR, PVC, topologySpread, tolerations
     job-arranque.yaml        Job de 1 pod fijado a un nodo (medir el arranque con/sin imagen)
   scripts/
-    azure/                   ← EN TU LAPTOP (Git Bash con Azure CLI)
+    aws/                     ← EN TU LAPTOP (Git Bash con AWS CLI) — nube usada
+      comun-aws.sh             funciones: credenciales, ids de instancias, IPs, ssh/scp
+      01-crear-infra.sh        VPC, subred, internet gateway, grupo de seguridad, 3 instancias
+      02-instalar-cluster.sh   NFS + k3s en el líder, agentes en los workers, evidencias de la Parte 1
+      traer-resultados.sh      copia resultados/ y evidencias/ del líder a tu repo local
+      99-borrar-todo.sh        costo aproximado + borra TODO + evidencia del borrado
+      costo_aws.py             costo con los precios de lista de us-east-1
+    azure/                   ← alternativa equivalente para Azure for Students
       00-verificar-cuota.sh    regiones permitidas, cuota de vCPU y tamaños disponibles
       01-crear-infra.sh        grupo de recursos, VNet, NSG con puertos, 3 VMs
       02-instalar-cluster.sh   NFS + k3s en el líder, agentes en los workers, evidencias de la Parte 1
@@ -120,15 +125,11 @@ examen/
 
 ### 0. Requisitos en la laptop (Windows)
 
-- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-windows) y Git Bash (ya viene con Git
-  para Windows; también trae `ssh` y `scp`).
-- Python 3 con numpy y matplotlib, solo si vas a correr el análisis en la laptop.
-- Cuenta de **Azure for Students** activada con el correo de la UPQ.
-
-```bash
-az login
-cd proyecto-hpc-bordes
-```
+- Git para Windows (trae Git Bash, `ssh` y `scp`) y Python 3.
+- AWS CLI: `python -m pip install --user awscli` (o el instalador oficial de AWS CLI v2).
+- Cuenta de AWS en el **plan gratuito** (100 USD de crédito; no cobra) con una clave de acceso en
+  `~/.aws/credentials`, o AWS Academy Learner Lab pegando el bloque `[default]` de *AWS Details* en
+  `examen/credenciales-aws.txt` (está en `.gitignore`).
 
 ### 1. Imagen pública en GHCR (Parte 2)
 
@@ -141,15 +142,14 @@ cd proyecto-hpc-bordes
 ### 2. Montar el clúster (Parte 1)
 
 ```bash
-examen/scripts/azure/00-verificar-cuota.sh     # si la región no está permitida, cambia REGION en config.env
-examen/scripts/azure/01-crear-infra.sh         # ~5 min
-examen/scripts/azure/02-instalar-cluster.sh    # ~5 min → evidencias/02-nodos.txt y 03-montaje-nfs-manual.txt
+examen/scripts/aws/01-crear-infra.sh           # ~3 min
+examen/scripts/aws/02-instalar-cluster.sh      # ~5 min → evidencias/02-nodos.txt y 03-montaje-nfs-manual.txt
 ```
 
 ### 3. En el líder: datos, PV/PVC, demo y experimentos (Partes 1–3)
 
 ```bash
-ssh -i ~/.ssh/hpc_bordes azureuser@<IP_PUBLICA_LIDER>
+ssh -i ~/.ssh/hpc_bordes ubuntu@<IP_PUBLICA_LIDER>
 cd ~/proyecto-hpc-bordes/examen
 
 scripts/cluster/01-descargar-datos-nfs.sh   # DIV2K → /srv/datos/entrada
@@ -168,14 +168,14 @@ está. Para que no dependa de la conexión: `nohup scripts/cluster/04-barrido.sh
 
 ```bash
 # en la laptop
-examen/scripts/azure/traer-resultados.sh
-examen/scripts/azure/99-borrar-todo.sh       # pide escribir el nombre del grupo para confirmar
+examen/scripts/aws/traer-resultados.sh
+examen/scripts/aws/99-borrar-todo.sh         # pide escribir hpc-bordes para confirmar
 git add examen && git commit -m "Examen: resultados del clúster real" && git push
 ```
 
-> Mientras no estés midiendo, apaga las VMs para no gastar crédito:
-> `az vm deallocate -g rg-hpc-bordes -n hpc-lider` (y lo mismo con cada worker), y `az vm start` para
-> volver a encenderlas. Las IPs privadas no cambian, y k3s y el NFS arrancan solos.
+> Mientras no estés midiendo, detén las instancias (EC2 → Instancias → Detener) para no gastar crédito.
+> Al iniciarlas de nuevo las IPs privadas no cambian y k3s y el NFS arrancan solos; las IPs públicas
+> sí cambian, pero los scripts las consultan cada vez.
 
 ## Defensa en vivo (15 min)
 
@@ -205,7 +205,7 @@ esos pods; el resto ya está guardado en el NFS.
 
 | Rúbrica | Archivo |
 |---|---|
-| Clúster multinodo: 3 nodos Ready en máquinas distintas | `evidencias/01-vms-azure.txt`, `evidencias/02-nodos.txt` |
+| Clúster multinodo: 3 nodos Ready en máquinas distintas | `evidencias/01-vms-aws.txt`, `evidencias/02-nodos.txt` |
 | NFS montado a mano desde un worker | `evidencias/03-montaje-nfs-manual.txt` |
 | Imagen pública multi-plataforma en GHCR | `evidencias/04-imagen-ghcr.txt` |
 | Dataset descargado directo en el NFS | `evidencias/05-dataset-nfs.txt` |

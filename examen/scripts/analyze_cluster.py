@@ -41,7 +41,19 @@ RES = os.path.join(EXAMEN, "resultados")
 MON = os.path.join(RES, "monitoreo")
 ESTRATEGIAS = ["block", "lpt"]
 COLORES = {"block": "#2a6fdb", "lpt": "#2a9d5c"}
-ENTORNOS = {"kind": "kind (1 laptop)", "cluster": "clúster real (Azure)"}
+def _nube():
+    try:
+        with open(os.path.join(EXAMEN, "config.env"), encoding="utf-8") as f:
+            for linea in f:
+                if linea.startswith("NUBE="):
+                    return {"aws": "AWS", "azure": "Azure"}.get(linea.split("=")[1].split()[0].strip('"'), "nube")
+    except OSError:
+        pass
+    return "nube"
+
+
+NUBE = _nube()
+ENTORNOS = {"kind": "kind (1 laptop)", "cluster": f"clúster real ({NUBE})"}
 ESTILO = {"kind": "--", "cluster": "-"}
 MARCA = {"kind": "o", "cluster": "s"}
 
@@ -203,7 +215,7 @@ def grafica_comparativa(filas):
         a.grid(alpha=0.3)
     ax[2].set_ylim(0, 1.1)
     ax[0].legend(fontsize=8)
-    fig.suptitle("kind (línea punteada) vs. clúster real en Azure (línea continua) — DIV2K, 16 tareas")
+    fig.suptitle(f"kind (línea punteada) vs. clúster real en {NUBE} (línea continua) — DIV2K, 16 tareas")
     fig.tight_layout()
     fig.savefig(os.path.join(RES, "grafica_kind_vs_cluster.png"), dpi=150)
     plt.close(fig)
@@ -389,8 +401,8 @@ def main():
                 pistas.append(f"Almacenamiento: iowait {iow:.1f} % y disco del líder hasta {util:.0f} % → "
                               "la lectura por NFS / el disco del líder pesa.")
             if steal >= 5:
-                pistas.append(f"Steal {steal:.1f} %: Azure le está quitando CPU a las VMs burstable (serie B) "
-                              "porque se acabaron sus créditos de CPU.")
+                pistas.append(f"Steal {steal:.1f} %: el hipervisor de {NUBE} le está quitando CPU a las VMs burstable "
+                              "(créditos de CPU agotados o vecinos ruidosos).")
             if not pistas:
                 pistas.append(f"Ningún recurso saturado (CPU {cpu:.0f} %, iowait {iow:.1f} %, disco {util:.0f} %): "
                               "el tiempo se va en sobrecosto de orquestación (arranque de pods, red).")

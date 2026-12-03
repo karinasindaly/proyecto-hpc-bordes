@@ -8,6 +8,8 @@
 set -euo pipefail
 # shellcheck source=../../config.env
 source "${1:-$HOME/examen-setup/config.env}"
+# Interfaz de la red privada (eth0 en Azure, ens5 en AWS): la de la ruta por defecto
+IFACE="$(ip route show default | awk '{print $5; exit}')"
 
 echo "== [$(hostname)] Paquetes =="
 sudo apt-get update -qq
@@ -29,11 +31,11 @@ sudo exportfs -v
 echo "== [$(hostname)] k3s servidor =="
 if ! command -v k3s >/dev/null 2>&1; then
   # --node-ip: anuncia la IP privada (la red entre nodos es la subred de Azure)
-  # --flannel-iface: la VXLAN de flannel va por eth0
+  # --flannel-iface: la VXLAN de flannel va por la interfaz de la red privada
   # --write-kubeconfig-mode 644: kubectl sin sudo
   # --disable traefik/servicelb: no se necesitan para un Job y liberan CPU/RAM del líder
   curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" INSTALL_K3S_EXEC="server \
-    --node-ip $IP_LIDER --flannel-iface eth0 --write-kubeconfig-mode 644 \
+    --node-ip $IP_LIDER --flannel-iface $IFACE --write-kubeconfig-mode 644 \
     --disable traefik --disable servicelb" sh -
 fi
 

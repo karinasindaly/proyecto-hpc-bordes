@@ -6,6 +6,8 @@
 set -euo pipefail
 # shellcheck source=../../config.env
 source "$1"
+# Interfaz de la red privada (eth0 en Azure, ens5 en AWS): la de la ruta por defecto
+IFACE="$(ip route show default | awk '{print $5; exit}')"
 MI_IP="$2"
 TOKEN="$3"
 
@@ -17,7 +19,7 @@ echo "== [$(hostname)] k3s agente -> https://$IP_LIDER:6443 =="
 if ! command -v k3s >/dev/null 2>&1; then
   curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" \
     K3S_URL="https://$IP_LIDER:6443" K3S_TOKEN="$TOKEN" \
-    INSTALL_K3S_EXEC="agent --node-ip $MI_IP --flannel-iface eth0" sh -
+    INSTALL_K3S_EXEC="agent --node-ip $MI_IP --flannel-iface $IFACE" sh -
 fi
 sudo systemctl is-active k3s-agent
 echo "Worker $(hostname) unido."
