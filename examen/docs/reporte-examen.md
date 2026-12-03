@@ -4,12 +4,14 @@
 **Alumna:** Karina Sindaly Pérez Lumbreras · Matrícula 125055536 · IDIA 211 · Universidad Politécnica de Querétaro
 **Ruta:** B (nube: AWS, plan gratuito) · **Dataset:** DIV2K validación, 100 fotos 2K (449 MB) · 3 de diciembre de 2026
 
+> Versión en Word/PDF con membrete: `Reporte_Examen_HPC_Karina_Perez.docx` / `.pdf` en esta carpeta.
+
 ## 1. Infraestructura
 
 | | kind (proyecto, línea base) | Clúster real (examen) |
 |---|---|---|
 | Nodos | 1 control-plane + 3 workers como contenedores en 1 laptop | 3 instancias EC2 `c7i-flex.large` en `us-east-1a` |
-| Núcleos / RAM | 4 núcleos, 8 GB compartidos | 3 × (2 vCPU Xeon Platinum 8488C, 4 GiB) = **6 núcleos** |
+| CPU / RAM | Laptop Windows: 12 núcleos lógicos, 7.4 GB para Docker | 3 × (2 vCPU Xeon Platinum 8488C, 4 GiB) = **6 vCPU** |
 | Red | bridge de Docker | VPC 10.0.0.0/16, subred 10.0.1.0/24, VXLAN de flannel (8472/UDP) |
 | Imagen | `kind load` | `ghcr.io/karinasindaly/bordes:1.0` pública, amd64 + arm64 (68 MB) |
 | Datos | `hostPath` (disco de la laptop) | NFS del líder (`/srv/datos`) como PV/PVC **ReadWriteMany** |
@@ -37,11 +39,12 @@ Promedio de 3 repeticiones; S y E de cada entorno contra su propio T(1).
 
 ## 3. ¿Escala mejor o peor el clúster real?
 
-**Escala mejor y es más rápido en todos los puntos:** T(4) baja de 35.7 s a 19.3 s y E(4) sube de 0.92 a
-1.00. Con p = 8 ambos quedan en E ≈ 0.73, porque los dos tienen menos núcleos que pods. Explicación con datos:
+**Escala igual o mejor y es más rápido en todos los puntos:** T(4) baja de 35.7 s a 19.3 s y E(4) sube de 0.92 a
+1.00. Con p = 8 ambos quedan en E ≈ 0.73. Explicación con datos:
 
-- **Más núcleos totales:** 6 contra 4. Hasta p = 4 cada pod tiene un núcleo libre; con p = 6 se usan todos
-  (E = 0.86) y con p = 8 hay más pods que núcleos y algunos esperan (E = 0.74).
+- **Núcleos totales:** el clúster tiene 6 vCPU, menos que los 12 núcleos lógicos de la laptop. Hasta p = 4 cada
+  pod tiene su vCPU; con p = 6 se usan todas (E = 0.86) y con p = 8 hay más pods que vCPU y algunos esperan
+  (E = 0.74). En kind la caída a p = 8 no es por núcleos sino por compartir memoria y CPU de una sola laptop.
 - **Núcleos más rápidos:** un núcleo de AWS procesa una foto en **69 ms/MP** (mediana) contra **237 ms/MP** en la
   laptop, 3.4× más rápido. Por eso el cómputo total de las 16 tareas baja de ~60 s a ~18 s.
 - **El sobrecosto de Kubernetes domina con p bajo:** con p = 1 los 16 pods corren uno tras otro y cada uno paga

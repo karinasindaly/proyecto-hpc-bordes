@@ -23,7 +23,7 @@ distintas? La línea base es `resultados/tiempos.csv`, el barrido del proyecto e
 | **Total** | | | **6** | 12 GiB | | |
 
 Región `us-east-1`, zona `us-east-1a`. CPU: Intel Xeon Platinum 8488C (Sapphire Rapids); kernel 7.0.0-1018-aws;
-k3s v1.37. Detalle en `evidencias/02-nodos.txt`. La laptop de kind: 4 núcleos y 8 GB de RAM.
+k3s v1.37. Detalle en `evidencias/02-nodos.txt`. La laptop de kind (línea base): Windows, 12 núcleos lógicos y 7.4 GB asignados a Docker Desktop.
 El líder también corre pods (k3s lo permite por defecto), así que trabajan los 6 núcleos.
 
 > **¿Por qué c7i-flex.large?** Es de los tipos que permite el plan gratuito de AWS, tiene 2 vCPU y 4 GiB y no es
