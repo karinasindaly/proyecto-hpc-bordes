@@ -10,6 +10,84 @@ reparto: bloques, cíclica y por tamaño (LPT).
 DIV2K es el caso extremo del proyecto: son pocas fotos y muy grandes. Con 100 fotos y 16 tareas, a cada
 índice le tocan 6 o 7 fotos, así que una sola foto pesada desbalancea mucho la carga.
 
+## EP.02.03 — Proyecto de programación paralela (secuencial vs. 2 modelos paralelos)
+
+Este repositorio también es mi evidencia del **EP.02.03**: el mismo problema (detección de bordes en las
+100 fotos 2K de DIV2K) se resolvió con una **versión secuencial** y **dos modelos de paralelismo distintos**.
+
+| Carpeta | Versión | Modelo |
+|---|---|---|
+| [`secuencial/`](secuencial/bordes_secuencial.py) | Secuencial base (referencia) | 1 proceso |
+| [`paralelo_multiprocessing/`](paralelo_multiprocessing/bordes_multiprocessing.py) | Paralela 1 | **Memoria compartida**: `multiprocessing.Pool`, reparto dinámico de mayor a menor |
+| [`paralelo_kubernetes/`](paralelo_kubernetes/README.md) | Paralela 2 | **Memoria distribuida**: Job indexado de Kubernetes (pods en 3 nodos) |
+| [`experimentos/`](experimentos/) | `barrido_local.py` y `analisis_ep0203.py` | 1, 2, 4, 8 procesos × 3 repeticiones |
+| [`resultados/ep0203/`](resultados/ep0203/) | Tiempos, verificación, tabla y gráficas | |
+
+Las tres versiones usan exactamente las mismas funciones del pipeline (`app/worker.py`).
+
+### Equipo de cómputo
+- **Laptop:** AMD Ryzen 5 8645HS (6 núcleos / 12 hilos) con Windows; la GPU integrada no se usó.
+- **Secuencial y multiprocessing:** entorno Linux (máquina virtual) en la laptop con **4 CPU lógicas (2 núcleos × 2 hilos)** y 3.9 GB de RAM, Python 3.10.12, NumPy 2.2.6.
+- **Kubernetes:** kind sobre Docker Desktop en la misma laptop (12 núcleos lógicos y 7.4 GB asignados a Docker), 3 workers, cada pod con request de 0.5 CPU y límite de 1 CPU.
+
+### Reproducir
+```bash
+pip install -r requirements.txt
+scripts/descargar-datos.sh div2k                 # 100 fotos en datos/entrada
+python3 experimentos/barrido_local.py            # secuencial + multiprocessing p=1,2,4,8 × 3
+# (Kubernetes: scripts/crear-cluster.sh y scripts/barrido.sh, ver abajo)
+python3 experimentos/analisis_ep0203.py          # tabla y gráficas en resultados/ep0203/
+```
+
+### Verificación de correctitud
+- **Multiprocessing:** en las 15 corridas el mapa de bordes de **cada foto** tiene la misma huella MD5 que en la versión secuencial (resultado idéntico bit por bit).
+- **Kubernetes:** en las 3600 fotos procesadas en el barrido (36 Jobs × 100 fotos), la proporción de bordes coincide con la secuencial (diferencia máxima 0.00000).
+
+### Resultados (media de 3 repeticiones)
+
+| Modelo | p | T(p) [s] | desv. [s] | S(p) | E(p) | f (Amdahl) |
+|---|---|---|---|---|---|---|
+| Secuencial | 1 | 22.38 | 0.81 | 1.00 | 1.00 | — |
+| Multiprocessing | 1 | 19.91 | 0.26 | 1.12 | 1.12 | — |
+| Multiprocessing | 2 | 11.07 | 0.31 | 2.02 | 1.01 | ≈ 1 |
+| Multiprocessing | 4 | 7.55 | 0.28 | 2.96 | 0.74 | 0.884 |
+| Multiprocessing | 8 | 8.97 | 0.73 | 2.50 | 0.31 | 0.685 |
+| Kubernetes (cyclic) | 1 | 126.33 | 9.29 | 1.00 | 1.00 | — |
+| Kubernetes (cyclic) | 2 | 64.67 | 7.51 | 1.95 | 0.98 | 0.976 |
+| Kubernetes (cyclic) | 4 | 34.00 | 4.58 | 3.72 | 0.93 | 0.974 |
+| Kubernetes (cyclic) | 8 | 22.00 | 1.00 | 5.74 | 0.72 | 0.944 |
+
+S(p) = T(1)/T(p) (para multiprocessing T(1) es la versión secuencial; para Kubernetes, el Job con 1 pod a la vez),
+E(p) = S(p)/p y f se despeja de la Ley de Amdahl S = 1/((1−f) + f/p). Ajuste de f con todos los puntos:
+**f ≈ 0.89** en multiprocessing (p ≤ 4) y **f ≈ 0.95** en Kubernetes.
+
+![Gráficas EP.02.03](resultados/ep0203/graficas_ep0203.png)
+
+### Interpretación
+- **Multiprocessing escala casi perfecto hasta 2 procesos** (S = 2.02) y llega a **S = 2.96 con 4**. No llega a 4 porque
+  el entorno tiene 2 núcleos físicos con 2 hilos cada uno (*hyperthreading*): los procesos 3 y 4 comparten
+  núcleo y caché con los dos primeros. Además, el pipeline recorre arreglos grandes de 2K (escala de grises,
+  gaussiano y Sobel) y está limitado por el **ancho de banda de memoria**, que comparten todos los procesos.
+- **Con 8 procesos empeora** (8.97 s contra 7.55 s): hay más procesos que CPU lógicas y el sistema pierde tiempo
+  cambiando entre ellos (sobresuscripción). Además, 8 procesos con imágenes 2K en memoria presionan los 3.9 GB de RAM.
+- **Multiprocessing con 1 proceso fue 11 % más rápido que la secuencial.** El trabajo es el mismo (resultados idénticos),
+  así que la diferencia viene del entorno de ejecución. Lo más probable es que el proceso hijo, que empieza con la memoria
+  limpia y procesa las fotos de mayor a menor tamaño, reutilice mejor los bloques de memoria que reserva NumPy. Por eso los valores de f con p = 2 salen ≈ 1.
+- **Kubernetes escala mejor** (S = 5.74 con 8 pods, f ≈ 0.95) porque la parte paralela es mucho más larga: cada pod
+  tiene como máximo 1 CPU y lee las fotos de un volumen montado, así que T(1) = 126 s. Así, el costo fijo de crear
+  y programar los pods (la parte secuencial) pesa poco. A la vez, por ese mismo costo de crear contenedores y por el
+  límite de CPU, Kubernetes es **más lento en tiempo absoluto** que multiprocessing en un solo equipo (22 s contra 7.5 s).
+- **Desbalance de carga:** con 100 fotos y tamaños distintos, la última foto pesada retrasa el final. El reparto
+  dinámico de mayor a menor (multiprocessing) y la estrategia cíclica/LPT (Kubernetes) lo reducen
+  (índice de desbalance I ≈ 1.1–1.3, ver la tabla de la fase 4).
+- **Conclusión:** en un solo equipo conviene la memoria compartida (menos sobrecarga). La memoria distribuida
+  escala a más nodos, pero paga el costo de contenedores, red y almacenamiento compartido.
+
+### Uso de asistentes de IA
+Usé **Claude** (asistente de IA de Anthropic) como apoyo para estructurar el código de las versiones secuencial y
+multiprocessing, los scripts de experimentos y análisis, y para redactar este README. Los experimentos se
+ejecutaron en mi laptop y los resultados son mediciones reales.
+
 ## Examen: clúster real en Azure
 
 El mismo proyecto corriendo en un clúster k3s de 3 VMs en Azure, con la imagen en GHCR y los datos en
