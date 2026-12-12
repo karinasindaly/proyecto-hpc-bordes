@@ -1,0 +1,16 @@
+version,procesos,repeticion,tiempo_s,fotos,coincide_con_secuencial
+secuencial,1,1,23.276,100,True
+secuencial,1,2,22.157,100,True
+secuencial,1,3,21.696,100,True
+multiprocessing,1,1,20.18,100,True
+multiprocessing,1,2,19.882,100,True
+multiprocessing,1,3,19.664,100,True
+multiprocessing,2,1,11.124,100,True
+multiprocessing,2,2,11.346,100,True
+multiprocessing,2,3,10.727,100,True
+multiprocessing,4,1,7.766,100,True
+multiprocessing,4,2,7.234,100,True
+multiprocessing,4,3,7.645,100,True
+multiprocessing,8,1,9.74,100,True
+multiprocessing,8,2,8.282,100,True
+multiprocessing,8,3,8.876,100,True
